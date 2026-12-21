@@ -21,7 +21,9 @@
           displayValue: ($a.displayValue // null),
           examples: [
             ($a.details.items // [])[:3][]
-            | (.node.snippet // .node.selector // .url // .source.url // null)
+            # Поля элементов различаются между проверками (source бывает и
+            # строкой, и объектом), поэтому пример берётся без падений.
+            | (try (.node.snippet // .node.selector // .url // .source.url) catch null)
             | select(. != null) | tostring | .[:200]
           ]
         }

@@ -104,10 +104,15 @@ jobs:
             Return the review as Markdown in Russian, starting with the line: Авторевью для $HEAD_SHA.
             Review criteria of this repository (REVIEW.md):
             $criteria
-          " < /dev/null > "$RUNNER_TEMP/opencode-review.jsonl"
+          " < /dev/null > "$RUNNER_TEMP/opencode-review.jsonl" || status=$?
+          echo "opencode run: код выхода ${status:-0}"
           jq -sr 'map(select(.type == "text") | .part.text) | last // empty' \
-            "$RUNNER_TEMP/opencode-review.jsonl" > "$RUNNER_TEMP/opencode-review.md"
-          test -s "$RUNNER_TEMP/opencode-review.md"
+            "$RUNNER_TEMP/opencode-review.jsonl" > "$RUNNER_TEMP/opencode-review.md" || true
+          if [ -n "${status:-}" ] || [ ! -s "$RUNNER_TEMP/opencode-review.md" ]; then
+            echo "::error::Ревью не получено, последние события OpenCode:"
+            tail -n 20 "$RUNNER_TEMP/opencode-review.jsonl" | cut -c1-500
+            exit 1
+          fi
 
       # Публикация — отдельный шаг без модели, комментарий от GITHUB_TOKEN не
       # запускает интерактивного агента: исправления только по /oc человека.

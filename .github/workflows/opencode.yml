@@ -61,8 +61,7 @@ jobs:
           set -euo pipefail
           if [ "$IS_PR" != "true" ]; then
             echo "Комментарий в issue: предел запусков действует только в pull request"
-            echo "allowed=true" >> "$GITHUB_OUTPUT"
-            echo "used=0" >> "$GITHUB_OUTPUT"
+            { echo "allowed=true"; echo "used=0"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # PR из форка: агент сделал бы gh pr checkout и запустил код форка с
@@ -71,9 +70,7 @@ jobs:
           cross="$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json isCrossRepository --jq .isCrossRepository)"
           if [ "$cross" != "false" ]; then
             echo "PR #$NUMBER из форка: агент не запускается"
-            echo "allowed=false" >> "$GITHUB_OUTPUT"
-            echo "reason=fork_pr" >> "$GITHUB_OUTPUT"
-            echo "used=0" >> "$GITHUB_OUTPUT"
+            { echo "allowed=false"; echo "reason=fork_pr"; echo "used=0"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/opencode.yml/runs?per_page=100" \
@@ -85,8 +82,7 @@ jobs:
           if [ "$used" -le "$RUN_LIMIT" ]; then
             echo "allowed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "allowed=false" >> "$GITHUB_OUTPUT"
-            echo "reason=limit_exhausted" >> "$GITHUB_OUTPUT"
+            { echo "allowed=false"; echo "reason=limit_exhausted"; } >> "$GITHUB_OUTPUT"
           fi
 
   agent:

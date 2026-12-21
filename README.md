@@ -269,6 +269,10 @@ curl -X DELETE http://localhost:8080/api/admin/personal-time/<id>
 
 **Ограничения.** `opencode.json` запрещает файловым инструментам агента выходить за репозиторий (`external_directory: deny`), кроме `~/.agents/skills/*`; оболочку агента это правило не ограничивает. Вопросы агента запрещены через `OPENCODE_CONFIG_CONTENT`, на раннере отвечать некому. Тайм-аут задания `agent` 60 минут, вызова агента — 50 минут (`timeout -k 10s 3000s`, после чего агент получает сигнал завершения, а `report` пишет причину `timeout`); `concurrency` пускает один прогон на issue или PR, новый запуск не отменяет текущий (`cancel-in-progress: false`). Остановить прогон — `Cancel workflow`, отключить агента — `Disable workflow` на странице воркфлоу.
 
+## Выводы о работе агента
+
+Что сработало, что потребовало уточнений и что я изменил в настройках и постановке задач — в [docs/agent-conclusions.md](docs/agent-conclusions.md).
+
 ## Проверки
 
 ```bash

@@ -2,6 +2,7 @@
 const tabs = [
   { to: "/admin", label: "Предстоящие встречи" },
   { to: "/admin/meeting-types", label: "Типы встреч" },
+  { to: "/admin/personal-time", label: "Личное время" },
 ];
 </script>
 

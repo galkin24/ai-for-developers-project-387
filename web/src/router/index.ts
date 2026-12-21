@@ -2,6 +2,7 @@ import { createRouter, type RouterHistory } from "vue-router";
 
 import AdminLayout from "@/pages/admin/AdminLayout.vue";
 import MeetingTypesPage from "@/pages/admin/MeetingTypesPage.vue";
+import PersonalTimePage from "@/pages/admin/PersonalTimePage.vue";
 import UpcomingMeetingsPage from "@/pages/admin/UpcomingMeetingsPage.vue";
 import CalendarPage from "@/pages/CalendarPage.vue";
 import HomePage from "@/pages/HomePage.vue";
@@ -18,6 +19,7 @@ export function createAppRouter(history: RouterHistory) {
         children: [
           { path: "", name: "admin-upcoming", component: UpcomingMeetingsPage },
           { path: "meeting-types", name: "admin-meeting-types", component: MeetingTypesPage },
+          { path: "personal-time", name: "admin-personal-time", component: PersonalTimePage },
         ],
       },
     ],

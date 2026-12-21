@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { APP_NOW, SERVER_GRPC_PORT, SERVER_HTTP_PORT, WEB_PORT } from "./e2e/support/env.ts";
 
 const isCI = Boolean(process.env.CI);
+// PW_TRACE=on — trace и скриншоты и для успешных сценариев (артефакт browser-check в CI).
+const recordAll = process.env.PW_TRACE === "on";
 
 // Браузерные сценарии против настоящего Go-сервера: ответы API не подменяются.
 export default defineConfig({
@@ -14,7 +16,8 @@ export default defineConfig({
   reporter: isCI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
-    trace: "retain-on-failure",
+    trace: recordAll ? "on" : "retain-on-failure",
+    screenshot: recordAll ? "on" : "off",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [

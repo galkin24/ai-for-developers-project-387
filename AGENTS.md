@@ -54,6 +54,10 @@ GitHub Issues репозитория `galkin24/ai-for-developers-project-387`, �
 
 Тот же набор правил действует для агента OpenCode в `.github/workflows/opencode.yml` (вызов `/oc` или `/opencode` в комментарии, описание в README.md). На раннере скиллы лежат в `~/.agents/skills` (копия `.claude/skills`), задача — текст комментария, обсуждение читай через `gh issue view <n> --comments`. Комментарии публикуй через `gh` с `GH_TOKEN` по умолчанию, ветки и PR — токеном `AGENT_GITHUB_TOKEN` (`GH_TOKEN="$AGENT_GITHUB_TOKEN" gh pr create`).
 
+- PR оформляй по `.github/pull_request_template.md`: заполни все разделы (связи, проверки с командами, ссылками на прогоны и SHA, риск, откат). Заголовок PR — по Conventional Commits: при squash он становится сообщением коммита.
+- Критерии ревью — в `REVIEW.md`. Код и тесты должны им соответствовать до открытия PR.
+- В pull request действует предел запусков агента (`RUN_LIMIT` в `opencode.yml`): исправляй всё, о чём просит комментарий, за один запуск.
+
 ### История первого проекта
 
 Приложение перенесено из [`galkin24/ai-for-developers-project-386`](https://github.com/galkin24/ai-for-developers-project-386). Номера тикетов в коммитах, ADR и `GLOSSARY.md` до переноса (`#1`–`#41`) относятся к трекеру того репозитория, а не текущего:

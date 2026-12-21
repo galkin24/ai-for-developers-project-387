@@ -25,6 +25,60 @@ jobs:
       - run: mise run check
       - run: mise run smoke
 
+  # Независимая браузерная проверка версии автора PR: checkout точного head
+  # SHA, а не временного merge-коммита. Секрет модели не нужен. Trace,
+  # скриншоты и файл с SHA и результатом сохраняются артефактом; после нового
+  # push старый артефакт остаётся свидетельством прежней версии.
+  browser-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Record checked out SHA
+        id: sha
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          actual="$(git rev-parse HEAD)"
+          echo "git rev-parse HEAD: $actual"
+          echo "head SHA PR:        $HEAD_SHA"
+          test "$actual" = "$HEAD_SHA"
+          echo "sha=$actual" >> "$GITHUB_OUTPUT"
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3.6.3
+      - run: mise run install
+      - name: Browser scenarios with trace
+        id: e2e
+        env:
+          PW_TRACE: 'on'
+        run: mise run e2e
+      - name: Write result
+        if: always()
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+          RESULT: ${{ steps.e2e.outcome }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p web/test-results
+          {
+            echo "PR: #$PR_NUMBER"
+            echo "SHA: $SHA"
+            echo "Результат e2e: $RESULT"
+            echo "Прогон: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+            echo "Время: $(date -u +%FT%TZ)"
+          } > web/test-results/browser-check.txt
+          cat web/test-results/browser-check.txt
+      - name: Upload browser artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-check-${{ github.event.pull_request.head.sha }}
+          path: web/test-results/
+          retention-days: 14
+
   audit:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

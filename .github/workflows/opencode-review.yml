@@ -61,6 +61,16 @@ jobs:
             echo "Критерии из PR: в $BASE_REF ещё нет REVIEW.md"
           fi
 
+      # OpenCode сам загружает проектный конфиг и плагины из рабочего
+      # каталога, а это код из PR. Ревьюер работает с конфигом основной
+      # ветки: .opencode/ из PR удаляется, opencode.json берётся из base.
+      - name: Use OpenCode config from base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          rm -rf .opencode opencode.jsonc
+          git show "origin/$BASE_REF:opencode.json" > opencode.json 2>/dev/null || rm -f opencode.json
+
       # Правки запрещены, в оболочке разрешено только чтение. Составную
       # команду с | OpenCode проверяет по частям, поэтому в запросе ревьюер
       # получает просьбу запускать команды без конвейеров.

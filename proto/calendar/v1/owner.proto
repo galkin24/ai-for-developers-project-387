@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package calendar.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1";
+
+// OwnerService отдаёт профиль Владельца.
+service OwnerService {
+  rpc GetOwner(GetOwnerRequest) returns (GetOwnerResponse) {
+    option (google.api.http) = {
+      get: "/api/owner"
+      response_body: "owner"
+    };
+  }
+}
+
+message GetOwnerRequest {}
+
+message GetOwnerResponse {
+  Owner owner = 1;
+}
+
+// Owner — профиль Владельца, к которому записываются Гости.
+message Owner {
+  string name = 1;
+  // Короткое описание; не задано, если Владелец его не заполнил.
+  optional string bio = 2;
+}

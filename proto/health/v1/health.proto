@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package health.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/health/v1;healthv1";
+
+// HealthService проверяет, что сервис поднялся.
+service HealthService {
+  rpc GetHealth(GetHealthRequest) returns (GetHealthResponse) {
+    option (google.api.http) = {get: "/api/health"};
+  }
+}
+
+message GetHealthRequest {}
+
+message GetHealthResponse {
+  string status = 1;
+}

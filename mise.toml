@@ -1,0 +1,195 @@
+[tools]
+go = "1.27.4"
+node = "24.22.3"
+pnpm = "12.24.0"
+buf = "1.75.0"
+gh = "2.106.1"
+golangci-lint = "2.15.0"
+actionlint = "1.7.12"
+jsonschema = "17.3.3"
+jq = "1.8.1"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+"go:google.golang.org/protobuf/cmd/protoc-gen-go" = "1.36.12"
+"go:google.golang.org/grpc/cmd/protoc-gen-go-grpc" = "1.6.2"
+"go:github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway" = "2.34.0"
+
+[env]
+# Hurl для mise run smoke запускается из официального Docker-образа
+# ghcr.io/orange-opensource/hurl:<версия>: бинарник Hurl слинкован с libxml2.so.2,
+# которой нет в Ubuntu 26.04 (локально и на ubuntu-latest в CI).
+HURL_VERSION = "8.1.0"
+
+[tasks.install]
+description = "Установить зависимости API и фронтенда"
+run = [
+  "cd api && pnpm install",
+  "cd web && pnpm install",
+  "cd web && pnpm exec playwright install ${CI:+--with-deps} --only-shell chromium",
+]
+
+[tasks.server]
+description = "Запустить бэкенд"
+dir = "server"
+run = "go run ./cmd/api"
+
+[tasks.web]
+description = "Запустить фронтенд с проксированием /api на бэкенд"
+dir = "web"
+run = "pnpm dev"
+
+[tasks."api:build"]
+description = "Собрать OpenAPI из TypeSpec-контракта"
+dir = "api"
+run = "pnpm exec tsp compile ."
+
+[tasks."sdk:build"]
+description = "Сгенерировать SDK фронтенда из OpenAPI"
+depends = ["api:build"]
+dir = "web"
+run = "pnpm exec openapi-ts"
+
+[tasks."proto:build"]
+description = "Сгенерировать Go-код gRPC и http-gateway из proto"
+run = "buf generate --path proto/health --path proto/calendar"
+
+[tasks."check:proto"]
+description = "Проверить protobuf-контракт"
+run = [
+  "buf lint --path proto/health --path proto/calendar",
+  "buf format --diff --exit-code --path proto/health --path proto/calendar",
+]
+
+[tasks.gen]
+description = "Вся генерация: TypeSpec → OpenAPI → SDK и proto → Go"
+run = [
+  "mise run proto:build",
+  "mise run sdk:build",
+]
+
+[tasks."check:generated"]
+description = "Перегенерировать OpenAPI, SDK и Go-код и проверить, что они не устарели"
+run = [
+  "mise run gen",
+  """
+  changes="$(git status --porcelain --untracked-files=all -- api/generated web/src/api/generated server/gen)"
+  if [ -n "$changes" ]; then
+    echo "Сгенерированные файлы устарели или не закоммичены. Запустите mise run gen и закоммитьте результат:" >&2
+    echo "$changes" >&2
+    exit 1
+  fi
+  """,
+]
+
+[tasks."check:release"]
+description = "Проверить workflow GitHub Actions и конфиг release-please"
+run = [
+  "actionlint",
+  """
+  set -eu
+  schema_dir="$(mktemp -d)"
+  trap 'rm -rf "$schema_dir"' EXIT
+  schema_url="$(jq -r '."$schema"' release-please-config.json)"
+  curl -fsSL "$schema_url" -o "$schema_dir/config.json"
+  jsonschema validate "$schema_dir/config.json" release-please-config.json
+  """,
+]
+
+[tasks."check:docker"]
+description = "Проверить, что версии Go, Node.js и pnpm по умолчанию в Dockerfile равны версиям из mise.toml"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+status=0
+for pair in GO_VERSION:go NODE_VERSION:node PNPM_VERSION:pnpm; do
+  arg="${pair%%:*}" tool="${pair#*:}"
+  want="$(mise current "$tool")"
+  got="$(sed -n "s/^ARG $arg=//p" Dockerfile)"
+  if [ "$got" != "$want" ]; then
+    echo "Dockerfile: ARG $arg=${got:-<нет>}, а в mise.toml $tool = $want — обновите Dockerfile" >&2
+    status=1
+  fi
+done
+exit "$status"
+'''
+
+[tasks."check:web"]
+description = "Линтеры, форматирование, типы, тесты и сборка фронтенда"
+dir = "web"
+run = [
+  "pnpm exec oxlint --deny-warnings",
+  "pnpm exec oxfmt --check .",
+  "pnpm exec vue-tsc --build",
+  "pnpm exec vitest run",
+  "pnpm exec vite build",
+]
+
+[tasks."check:server"]
+description = "Линтеры и тесты бэкенда"
+dir = "server"
+run = [
+  "golangci-lint run",
+  "test -z \"$(gofmt -l .)\"",
+  "go test ./...",
+]
+
+[tasks.check]
+description = "Все проверки проекта"
+run = [
+  "mise run install",
+  "mise run check:proto",
+  "mise run check:release",
+  "mise run check:docker",
+  "mise run check:generated",
+  "mise run check:web",
+  "mise run check:server",
+  "mise run e2e",
+]
+
+[tasks.e2e]
+description = "Браузерные сценарии Playwright против настоящего сервера с APP_NOW"
+dir = "web"
+run = [
+  """
+  if grep -rnE '\\.(route|routeFromHAR|routeWebSocket)\\(' e2e; then
+    echo "e2e: ответы API не подменяются — сценарии ходят в настоящий сервер" >&2
+    exit 1
+  fi
+  """,
+  "pnpm exec playwright test",
+]
+
+[tasks.smoke]
+description = "Дымовой тест: собрать Docker-образ как хостинг (docker build . без аргументов), поднять контейнер с PORT и прогнать Hurl-сценарии из smoke/"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+image="calendar-smoke:local"
+# Порт не 8080: сервис должен слушать порт из PORT, как на хостинге
+port=10000
+docker build --tag "$image" .
+container="$(docker run --detach --rm --env PORT="$port" "$image")"
+trap 'docker logs "$container" || true; docker stop "$container" >/dev/null || true' EXIT
+echo "smoke: контейнер $container"
+# Hurl живёт в сетевом пространстве контейнера сервиса и ходит на localhost:$port
+hurl() {
+  docker run --rm --network "container:$container" \
+    --volume "$PWD/smoke:/smoke:ro" --workdir / \
+    "ghcr.io/orange-opensource/hurl:$HURL_VERSION" \
+    --variable base="http://localhost:$port" "$@"
+}
+hurl --retry 50 --retry-interval 200 smoke/health.hurl >/dev/null
+hurl --test smoke/*.hurl
+'''
+
+[tasks.fix]
+description = "Автоисправление форматирования и линтеров"
+run = [
+  "buf format -w",
+  "cd web && pnpm exec oxlint --fix && pnpm exec oxfmt .",
+  "cd server && gofmt -w .",
+]
+
+[tasks.audit]
+description = "Проверка уязвимостей зависимостей Go"
+dir = "server"
+run = "govulncheck ./..."

@@ -1,0 +1,567 @@
+openapi: 3.0.0
+info:
+  title: Calendar API
+  version: 0.1.0
+  description: 'Сервис записи на звонок: типы встреч, свободные слоты и бронирования.'
+tags: []
+paths:
+  /api/admin/bookings:
+    get:
+      operationId: Api_listUpcomingBookings
+      summary: Предстоящие встречи
+      description: |-
+        Записи Владельца по всем Типам встреч, у которых конец позже «сейчас» (идущая встреча входит),
+        по началу по возрастанию, без пагинации. По дням их раскладывает фронт.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingList'
+  /api/admin/meeting-types:
+    post:
+      operationId: Api_createMeetingType
+      summary: Создание Типа встречи
+      description: |-
+        Владелец создаёт Тип встречи; он сразу появляется в Каталоге.
+        Ошибки полей и неизвестные поля в теле — 400 `validation_failed`, Слаг занят — 409 `slug_taken`.
+      parameters: []
+      responses:
+        '201':
+          description: Тип встречи создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTypeCreate'
+  /api/admin/meeting-types/{id}:
+    patch:
+      operationId: Api_updateMeetingType
+      summary: Правка Типа встречи
+      description: |-
+        Владелец меняет у Типа встречи любое подмножество из Слага, названия и описания; длительность не меняется.
+        Проверки полей те же, что при создании; свой текущий Слаг ошибкой не считается.
+        После смены Слага старая ссылка отдаёт 404 (ADR-0001), Записи хранят Тип встречи таким, каким он был в момент Записи.
+        Ошибки полей и неизвестные поля в теле (например, `durationMinutes`) — 400 `validation_failed`,
+        неизвестный UUID — 404 `not_found`, Слаг занят другим Типом встречи — 409 `slug_taken`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTypeUpdate'
+  /api/bookings:
+    post:
+      operationId: Api_createBooking
+      summary: Запись на Слот
+      description: |-
+        Гость записывается на свободный Слот Типа встречи. Проверка Слота и сохранение Записи атомарны:
+        из одновременных запросов на пересекающиеся интервалы проходит ровно один.
+        Ошибки полей и `start`, который не является Слотом Календаря, — 400 `validation_failed`;
+        неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью — 409 `slot_taken`.
+      parameters: []
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+  /api/health:
+    get:
+      operationId: Api_getHealth
+      summary: Проверка работоспособности
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/meeting-types:
+    get:
+      operationId: Api_listMeetingTypes
+      summary: Каталог типов встреч
+      description: 'Все типы встреч Владельца: по длительности по возрастанию, при равной длительности — по названию.'
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingTypeList'
+  /api/meeting-types/{slug}:
+    get:
+      operationId: Api_getMeetingType
+      summary: Тип встречи по Слагу
+      description: Тип встречи для страницы /book/{slug}. Неизвестный или сменённый Слаг — 404 `not_found`.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/meeting-types/{slug}/slots:
+    get:
+      operationId: Api_getCalendar
+      summary: Календарь Типа встречи
+      description: |-
+        Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
+        Рабочие часы 09:00–18:00 Пн–Пт, старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже «сейчас».
+        Неизвестный Слаг — 404 `not_found`.
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/owner:
+    get:
+      operationId: Api_getOwner
+      summary: Профиль Владельца
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Owner'
+components:
+  schemas:
+    Booking:
+      type: object
+      required:
+        - id
+        - meetingType
+        - start
+        - end
+        - guest
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор Записи
+        meetingType:
+          allOf:
+            - $ref: '#/components/schemas/BookingMeetingType'
+          description: Снимок Типа встречи на момент Записи
+        start:
+          type: string
+          format: date-time
+          description: Начало, RFC 3339 со смещением +03:00
+        end:
+          type: string
+          format: date-time
+          description: Конец, RFC 3339 со смещением +03:00
+        guest:
+          allOf:
+            - $ref: '#/components/schemas/Guest'
+          description: Гость
+        createdAt:
+          type: string
+          format: date-time
+          description: Момент создания Записи, RFC 3339 со смещением +03:00
+      description: 'Запись: интервал [start, end), который Гость занял по Типу встречи'
+    BookingCreate:
+      type: object
+      required:
+        - meetingTypeId
+        - start
+        - name
+        - email
+      properties:
+        meetingTypeId:
+          type: string
+          format: uuid
+          description: 'Тип встречи по UUID: смена Слага во время заполнения формы Записи не мешает'
+        start:
+          type: string
+          format: date-time
+          description: Начало Слота из Календаря, RFC 3339 с любым смещением
+        name:
+          type: string
+          description: 'Имя Гостя: 1–100 символов после обрезки пробелов по краям'
+        email:
+          type: string
+          maxLength: 254
+          description: 'Email Гостя: один `@`, точка в домене, не длиннее 254 символов'
+        comment:
+          type: string
+          maxLength: 500
+          description: Комментарий Гостя, не длиннее 500 символов
+      description: Запрос Записи
+    BookingList:
+      type: object
+      required:
+        - bookings
+      properties:
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+          description: Записи
+      description: 'Предстоящие встречи: Записи с концом позже «сейчас», по началу по возрастанию'
+    BookingMeetingType:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор Типа встречи
+        name:
+          type: string
+          description: Название
+        description:
+          type: string
+          description: Описание
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Длительность в минутах
+      description: Тип встречи, каким он был в момент Записи
+    Calendar:
+      type: object
+      required:
+        - timeZone
+        - days
+      properties:
+        timeZone:
+          type: string
+          enum:
+            - Europe/Moscow
+          description: Часовой пояс Владельца, в котором считаются все правила
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+          minItems: 14
+          maxItems: 14
+          description: Ровно 14 дней подряд с сегодняшнего по Москве
+      description: 'Календарь: окно из 14 календарных дней со Слотами одного Типа встречи'
+    CalendarDay:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+          description: Дата по Москве
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Слоты дня по возрастанию начала. У выходных пусто, прошедшие сегодня старты не приходят
+      description: День Календаря
+    Error:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          allOf:
+            - $ref: '#/components/schemas/ErrorCode'
+          description: Машинный код ошибки
+        message:
+          type: string
+          description: Текст ошибки по-русски
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+          description: Нарушения по полям; есть только у `validation_failed`
+      description: Ошибка API (ADR-0002)
+    ErrorCode:
+      type: string
+      enum:
+        - validation_failed
+        - not_found
+        - slot_taken
+        - slug_taken
+        - internal
+      description: Машинный код ошибки (ADR-0002)
+    FieldError:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          description: Имя поля запроса, например `email`
+        message:
+          type: string
+          description: Текст ошибки по-русски
+      description: Нарушение правила одного поля запроса
+    Guest:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          description: Имя
+        email:
+          type: string
+          description: Email
+        comment:
+          type: string
+          description: Комментарий; отсутствует, если Гость его не оставил
+      description: Гость в Записи
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+          description: Состояние сервиса
+      description: Ответ проверки работоспособности
+    MeetingType:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Внутренний идентификатор
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: 'Слаг для публичной ссылки /book/{slug}: a-z, 0-9 и одиночные дефисы, уникален среди типов встреч'
+        name:
+          type: string
+          description: Название
+        description:
+          type: string
+          description: Описание
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Длительность в минутах
+      description: Тип встречи, которую предлагает Владелец
+    MeetingTypeCreate:
+      type: object
+      required:
+        - slug
+        - name
+        - description
+        - durationMinutes
+      properties:
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: 'Слаг по ADR-0001: a-z, 0-9 и одиночные дефисы, 3–64 символа, уникален среди типов встреч'
+        name:
+          type: string
+          maxLength: 100
+          description: 'Название: 1–100 символов после обрезки пробелов по краям'
+        description:
+          type: string
+          maxLength: 500
+          description: 'Описание: 0–500 символов'
+        durationMinutes:
+          allOf:
+            - $ref: '#/components/schemas/MeetingTypeDuration'
+          description: Длительность в минутах
+      description: Новый Тип встречи. Других полей в теле быть не должно.
+    MeetingTypeDuration:
+      type: number
+      enum:
+        - 15
+        - 30
+        - 45
+        - 60
+        - 90
+        - 120
+      description: Длительность Типа встречи в минутах
+    MeetingTypeList:
+      type: object
+      required:
+        - meetingTypes
+      properties:
+        meetingTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingType'
+          description: Типы встреч по длительности по возрастанию, при равной длительности — по названию
+      description: Каталог типов встреч
+    MeetingTypeUpdate:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: Новый Слаг по ADR-0001; старая ссылка после смены отдаёт 404
+        name:
+          type: string
+          maxLength: 100
+          description: 'Название: 1–100 символов после обрезки пробелов по краям'
+        description:
+          type: string
+          maxLength: 500
+          description: 'Описание: 0–500 символов'
+      description: 'Правка Типа встречи: только переданные поля меняются. Других полей в теле быть не должно.'
+    Owner:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: Имя
+        bio:
+          type: string
+          description: Короткое описание; отсутствует, если Владелец его не задал
+      description: Профиль Владельца, к которому записываются Гости
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+        - available
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Начало, RFC 3339 со смещением +03:00
+        end:
+          type: string
+          format: date-time
+          description: Конец, RFC 3339 со смещением +03:00
+        available:
+          type: boolean
+          description: false — Слот пересекается с Записью (занят)
+      description: Слот — интервал сетки Календаря [start, end)
+servers:
+  - url: http://localhost:8080
+    description: Локальный сервер
+    variables: {}

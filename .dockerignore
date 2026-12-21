@@ -1,0 +1,8 @@
+# В образ попадают исходники Go-сервиса и фронтенда, без зависимостей и артефактов сборки.
+*
+!server/
+!web/
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/

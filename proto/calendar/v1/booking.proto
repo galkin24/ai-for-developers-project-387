@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package calendar.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1";
+
+// BookingService — Бронирование: Календарь Типа встречи, Запись Гостя и Предстоящие встречи.
+service BookingService {
+  // GetCalendar возвращает Календарь Типа встречи по Слагу; неизвестный Слаг — NOT_FOUND.
+  rpc GetCalendar(GetCalendarRequest) returns (GetCalendarResponse) {
+    option (google.api.http) = {
+      get: "/api/meeting-types/{slug}/slots"
+      response_body: "calendar"
+    };
+  }
+
+  // CreateBooking создаёт Запись на свободный Слот; REST отвечает 201.
+  // Ошибки полей и start не из Календаря — INVALID_ARGUMENT (validation_failed),
+  // неизвестный Тип встречи — NOT_FOUND, интервал занят — ALREADY_EXISTS (slot_taken).
+  rpc CreateBooking(CreateBookingRequest) returns (CreateBookingResponse) {
+    option (google.api.http) = {
+      post: "/api/bookings"
+      body: "*"
+      response_body: "booking"
+    };
+  }
+
+  // ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
+  // с концом позже «сейчас», по началу по возрастанию.
+  rpc ListUpcomingBookings(ListUpcomingBookingsRequest) returns (ListUpcomingBookingsResponse) {
+    option (google.api.http) = {get: "/api/admin/bookings"};
+  }
+}
+
+message GetCalendarRequest {
+  string slug = 1;
+}
+
+message GetCalendarResponse {
+  Calendar calendar = 1;
+}
+
+// Calendar — окно из 14 календарных дней со Слотами одного Типа встречи.
+message Calendar {
+  // Часовой пояс Владельца: Europe/Moscow.
+  string time_zone = 1;
+  repeated CalendarDay days = 2;
+}
+
+// CalendarDay — день Календаря по Москве.
+message CalendarDay {
+  // Дата в формате YYYY-MM-DD.
+  string date = 1;
+  repeated Slot slots = 2;
+}
+
+// Slot — интервал сетки Календаря [start, end).
+message Slot {
+  // Начало, RFC 3339 со смещением +03:00.
+  string start = 1;
+  // Конец, RFC 3339 со смещением +03:00.
+  string end = 2;
+  // false — Слот пересекается с Записью.
+  bool available = 3;
+}
+
+message CreateBookingRequest {
+  // UUID Типа встречи.
+  string meeting_type_id = 1;
+  // Начало Слота, RFC 3339 с любым смещением.
+  string start = 2;
+  string name = 3;
+  string email = 4;
+  optional string comment = 5;
+}
+
+message CreateBookingResponse {
+  Booking booking = 1;
+}
+
+message ListUpcomingBookingsRequest {}
+
+message ListUpcomingBookingsResponse {
+  repeated Booking bookings = 1;
+}
+
+// Booking — Запись: интервал [start, end), который Гость занял по Типу встречи.
+message Booking {
+  // UUID Записи.
+  string id = 1;
+  // Снимок Типа встречи на момент Записи.
+  BookingMeetingType meeting_type = 2;
+  // Начало, RFC 3339 со смещением +03:00.
+  string start = 3;
+  // Конец, RFC 3339 со смещением +03:00.
+  string end = 4;
+  Guest guest = 5;
+  // Момент создания, RFC 3339 со смещением +03:00.
+  string created_at = 6;
+}
+
+// BookingMeetingType — Тип встречи, каким он был в момент Записи.
+message BookingMeetingType {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  int32 duration_minutes = 4;
+}
+
+// Guest — Гость в Записи.
+message Guest {
+  string name = 1;
+  string email = 2;
+  // Отсутствует, если Гость не оставил комментарий.
+  optional string comment = 3;
+}

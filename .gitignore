@@ -1,0 +1,27 @@
+# Редакторы и IDE
+.idea/
+.vscode/
+tmp/
+*.iml
+*.swp
+*~
+
+# ОС
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Окружение и секреты
+.env
+.env.*
+!.env.example
+
+# Логи
+*.log
+logs/
+
+# Зависимости и сборка
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo

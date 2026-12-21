@@ -1,0 +1,12 @@
+# Render Blueprint: веб-сервис из Dockerfile в корне репозитория, бесплатный тариф.
+# Render сам задаёт PORT; приложение слушает его (см. README, «Запуск в Docker»).
+services:
+  - type: web
+    name: ai-for-developers-project-386
+    runtime: docker
+    repo: https://github.com/galkin24/ai-for-developers-project-386
+    branch: main
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass

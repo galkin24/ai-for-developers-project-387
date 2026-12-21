@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"slices"
 	"time"
 	// Пояс Europe/Moscow встроен в бинарник: Docker-образ может быть без tzdata.
 	_ "time/tzdata"
@@ -84,21 +85,15 @@ func overlaps(aStart, aEnd, bStart, bEnd time.Time) bool {
 }
 
 func overlapsBookings(start, end time.Time, bookings []Booking) bool {
-	for _, b := range bookings {
-		if overlaps(start, end, b.Start, b.End) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(bookings, func(b Booking) bool {
+		return overlaps(start, end, b.Start, b.End)
+	})
 }
 
 func overlapsPersonalTimes(start, end time.Time, personalTimes []PersonalTime) bool {
-	for _, p := range personalTimes {
-		if overlaps(start, end, p.Start, p.End) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(personalTimes, func(p PersonalTime) bool {
+		return overlaps(start, end, p.Start, p.End)
+	})
 }
 
 func mustLoadLocation(name string) *time.Location {

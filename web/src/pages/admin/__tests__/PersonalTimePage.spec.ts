@@ -62,6 +62,14 @@ function deleteOk(): DeleteResult {
   return { data: undefined, error: undefined } as DeleteResult;
 }
 
+function deleteFailed(status: number, error: object): DeleteResult {
+  return {
+    data: undefined,
+    error,
+    response: new Response(null, { status }),
+  } as unknown as DeleteResult;
+}
+
 let wrapper: VueWrapper | undefined;
 
 async function mountPage(personalTime: PersonalTime[] = []) {
@@ -258,6 +266,19 @@ describe("Создание Личного времени", () => {
 });
 
 describe("Удаление Личного времени", () => {
+  it("показывает ошибку удаления и оставляет интервал в списке", async () => {
+    const page = await mountPage([morning]);
+    vi.mocked(apiDeletePersonalTime).mockResolvedValue(
+      deleteFailed(404, { code: "not_found", message: "Личное время не найдено" }),
+    );
+
+    await page.get('[data-testid="delete-personal-time"]').trigger("click");
+    await flushPromises();
+
+    expect(page.get('[role="alert"]').text()).toBe("Личное время не найдено");
+    expect(page.findAll('[data-testid="personal-time-item"]')).toHaveLength(1);
+  });
+
   it("удаляет интервал через SDK и обновляет список", async () => {
     const page = await mountPage([morning]);
     vi.mocked(apiDeletePersonalTime).mockResolvedValue(deleteOk());

@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { type FormErrors, toFormErrors } from "@/lib/api-errors";
-import { formatDayLabel, formatInterval, moscowDate } from "@/lib/moscow";
+import { formatSlot } from "@/lib/moscow";
 
 type State =
   | { status: "loading" }
@@ -32,8 +32,12 @@ const deleteError = ref<string>();
 async function load() {
   try {
     const { data, error } = await apiListPersonalTime();
-    state.value =
-      error || !data ? { status: "error" } : { status: "ready", personalTime: data.personalTime };
+    if (error || !data) {
+      state.value = { status: "error" };
+      return;
+    }
+    deleteError.value = undefined;
+    state.value = { status: "ready", personalTime: data.personalTime };
   } catch {
     state.value = { status: "error" };
   }
@@ -52,10 +56,6 @@ const formErrors = ref<FormErrors>({ fields: {} });
 const formKey = ref(0);
 const deletingId = ref<string>();
 
-function when(personalTime: PersonalTime): string {
-  return `${formatDayLabel(moscowDate(personalTime.start))}, ${formatInterval(personalTime.start, personalTime.end)}`;
-}
-
 function openDialog() {
   formErrors.value = { fields: {} };
   formKey.value += 1;
@@ -68,6 +68,7 @@ async function create(values: PersonalTimeCreate) {
     const { data, error } = await apiCreatePersonalTime({ body: values });
     if (data) {
       dialogOpen.value = false;
+      deleteError.value = undefined;
       await load();
     } else {
       formErrors.value = toFormErrors(error);
@@ -134,13 +135,15 @@ async function remove(personalTime: PersonalTime) {
         data-testid="personal-time-item"
         class="flex items-center justify-between gap-4 p-4"
       >
-        <span data-testid="personal-time-when" class="text-sm tabular-nums">{{ when(item) }}</span>
+        <span data-testid="personal-time-when" class="text-sm tabular-nums">{{
+          formatSlot(item.start, item.end)
+        }}</span>
         <Button
           data-testid="delete-personal-time"
           variant="outline"
           size="sm"
           :disabled="deletingId === item.id"
-          :aria-label="`Удалить личное время ${when(item)}`"
+          :aria-label="`Удалить личное время ${formatSlot(item.start, item.end)}`"
           @click="remove(item)"
         >
           Удалить

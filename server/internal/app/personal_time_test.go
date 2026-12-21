@@ -293,10 +293,8 @@ func TestPersonalTimeAndBookingRace(t *testing.T) {
 			continue
 		}
 		wantCode := "slot_taken"
-		if i%2 == 1 {
-			wantCode = "booking_conflict"
-		}
 		if requests[i].Path == personalTimePath {
+			wantCode = "booking_conflict"
 			personal++
 		} else {
 			bookings++

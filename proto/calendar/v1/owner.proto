@@ -6,11 +6,22 @@ import "google/api/annotations.proto";
 
 option go_package = "github.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1";
 
-// OwnerService отдаёт профиль Владельца.
+// OwnerService отдаёт и меняет профиль Владельца.
 service OwnerService {
+  // GetOwner возвращает публичный профиль Владельца.
   rpc GetOwner(GetOwnerRequest) returns (GetOwnerResponse) {
     option (google.api.http) = {
       get: "/api/owner"
+      response_body: "owner"
+    };
+  }
+
+  // UpdateOwner меняет переданные поля профиля Владельца (раздел Владельца).
+  // Нарушения полей и неизвестные поля — INVALID_ARGUMENT (validation_failed).
+  rpc UpdateOwner(UpdateOwnerRequest) returns (UpdateOwnerResponse) {
+    option (google.api.http) = {
+      patch: "/api/admin/owner"
+      body: "patch"
       response_body: "owner"
     };
   }
@@ -19,6 +30,23 @@ service OwnerService {
 message GetOwnerRequest {}
 
 message GetOwnerResponse {
+  Owner owner = 1;
+}
+
+message UpdateOwnerRequest {
+  // Тело PATCH: меняются только переданные поля.
+  OwnerPatch patch = 1;
+}
+
+// OwnerPatch — изменяемые поля профиля Владельца.
+message OwnerPatch {
+  // Имя: 1–100 символов Unicode после обрезки пробелов.
+  optional string name = 1;
+  // Короткое описание: до 500 символов; пустая строка очищает описание.
+  optional string bio = 2;
+}
+
+message UpdateOwnerResponse {
   Owner owner = 1;
 }
 

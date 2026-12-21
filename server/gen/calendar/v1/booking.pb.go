@@ -787,9 +787,9 @@ func (x *ListPersonalTimeResponse) GetPersonalTime() []*PersonalTime {
 
 type CreatePersonalTimeRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+	// Начало на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением.
 	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
-	// Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+	// Конец на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением.
 	End           string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1028,6 +1028,240 @@ func (x *PersonalTime) GetEnd() string {
 	return ""
 }
 
+type GetWorkingHoursRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWorkingHoursRequest) Reset() {
+	*x = GetWorkingHoursRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWorkingHoursRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWorkingHoursRequest) ProtoMessage() {}
+
+func (x *GetWorkingHoursRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWorkingHoursRequest.ProtoReflect.Descriptor instead.
+func (*GetWorkingHoursRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{19}
+}
+
+type GetWorkingHoursResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkingHours  *WorkingHours          `protobuf:"bytes,1,opt,name=working_hours,json=workingHours,proto3" json:"working_hours,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWorkingHoursResponse) Reset() {
+	*x = GetWorkingHoursResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWorkingHoursResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWorkingHoursResponse) ProtoMessage() {}
+
+func (x *GetWorkingHoursResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWorkingHoursResponse.ProtoReflect.Descriptor instead.
+func (*GetWorkingHoursResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetWorkingHoursResponse) GetWorkingHours() *WorkingHours {
+	if x != nil {
+		return x.WorkingHours
+	}
+	return nil
+}
+
+type UpdateWorkingHoursRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Начало рабочего дня, HH:MM по Москве: не раньше 07:00, на сетке 30 минут.
+	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	// Конец рабочего дня, HH:MM по Москве: не позже 23:00, на сетке 30 минут,
+	// длительность не меньше 4 часов.
+	End           string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateWorkingHoursRequest) Reset() {
+	*x = UpdateWorkingHoursRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateWorkingHoursRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateWorkingHoursRequest) ProtoMessage() {}
+
+func (x *UpdateWorkingHoursRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateWorkingHoursRequest.ProtoReflect.Descriptor instead.
+func (*UpdateWorkingHoursRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UpdateWorkingHoursRequest) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *UpdateWorkingHoursRequest) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+type UpdateWorkingHoursResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkingHours  *WorkingHours          `protobuf:"bytes,1,opt,name=working_hours,json=workingHours,proto3" json:"working_hours,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateWorkingHoursResponse) Reset() {
+	*x = UpdateWorkingHoursResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateWorkingHoursResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateWorkingHoursResponse) ProtoMessage() {}
+
+func (x *UpdateWorkingHoursResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateWorkingHoursResponse.ProtoReflect.Descriptor instead.
+func (*UpdateWorkingHoursResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *UpdateWorkingHoursResponse) GetWorkingHours() *WorkingHours {
+	if x != nil {
+		return x.WorkingHours
+	}
+	return nil
+}
+
+// WorkingHours — один непрерывный интервал Рабочих часов Пн–Пт по Москве.
+type WorkingHours struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Начало рабочего дня, HH:MM.
+	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	// Конец рабочего дня, HH:MM.
+	End           string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkingHours) Reset() {
+	*x = WorkingHours{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkingHours) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkingHours) ProtoMessage() {}
+
+func (x *WorkingHours) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkingHours.ProtoReflect.Descriptor instead.
+func (*WorkingHours) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *WorkingHours) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *WorkingHours) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
 var File_calendar_v1_booking_proto protoreflect.FileDescriptor
 
 const file_calendar_v1_booking_proto_rawDesc = "" +
@@ -1093,14 +1327,27 @@ const file_calendar_v1_booking_proto_rawDesc = "" +
 	"\fPersonalTime\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05start\x18\x02 \x01(\tR\x05start\x12\x10\n" +
-	"\x03end\x18\x03 \x01(\tR\x03end2\xcb\x06\n" +
+	"\x03end\x18\x03 \x01(\tR\x03end\"\x18\n" +
+	"\x16GetWorkingHoursRequest\"Y\n" +
+	"\x17GetWorkingHoursResponse\x12>\n" +
+	"\rworking_hours\x18\x01 \x01(\v2\x19.calendar.v1.WorkingHoursR\fworkingHours\"C\n" +
+	"\x19UpdateWorkingHoursRequest\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end\"\\\n" +
+	"\x1aUpdateWorkingHoursResponse\x12>\n" +
+	"\rworking_hours\x18\x01 \x01(\v2\x19.calendar.v1.WorkingHoursR\fworkingHours\"6\n" +
+	"\fWorkingHours\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end2\xf7\b\n" +
 	"\x0eBookingService\x12\x83\x01\n" +
 	"\vGetCalendar\x12\x1f.calendar.v1.GetCalendarRequest\x1a .calendar.v1.GetCalendarResponse\"1\x82\xd3\xe4\x93\x02+b\bcalendar\x12\x1f/api/meeting-types/{slug}/slots\x12y\n" +
 	"\rCreateBooking\x12!.calendar.v1.CreateBookingRequest\x1a\".calendar.v1.CreateBookingResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*b\abooking\"\r/api/bookings\x12\x88\x01\n" +
 	"\x14ListUpcomingBookings\x12(.calendar.v1.ListUpcomingBookingsRequest\x1a).calendar.v1.ListUpcomingBookingsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/admin/bookings\x12\x81\x01\n" +
 	"\x10ListPersonalTime\x12$.calendar.v1.ListPersonalTimeRequest\x1a%.calendar.v1.ListPersonalTimeResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/api/admin/personal-time\x12\x99\x01\n" +
 	"\x12CreatePersonalTime\x12&.calendar.v1.CreatePersonalTimeRequest\x1a'.calendar.v1.CreatePersonalTimeResponse\"2\x82\xd3\xe4\x93\x02,:\x01*b\rpersonal_time\"\x18/api/admin/personal-time\x12\x8c\x01\n" +
-	"\x12DeletePersonalTime\x12&.calendar.v1.DeletePersonalTimeRequest\x1a'.calendar.v1.DeletePersonalTimeResponse\"%\x82\xd3\xe4\x93\x02\x1f*\x1d/api/admin/personal-time/{id}BUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
+	"\x12DeletePersonalTime\x12&.calendar.v1.DeletePersonalTimeRequest\x1a'.calendar.v1.DeletePersonalTimeResponse\"%\x82\xd3\xe4\x93\x02\x1f*\x1d/api/admin/personal-time/{id}\x12\x8d\x01\n" +
+	"\x0fGetWorkingHours\x12#.calendar.v1.GetWorkingHoursRequest\x1a$.calendar.v1.GetWorkingHoursResponse\"/\x82\xd3\xe4\x93\x02)b\rworking_hours\x12\x18/api/admin/working-hours\x12\x99\x01\n" +
+	"\x12UpdateWorkingHours\x12&.calendar.v1.UpdateWorkingHoursRequest\x1a'.calendar.v1.UpdateWorkingHoursResponse\"2\x82\xd3\xe4\x93\x02,:\x01*b\rworking_hours\x1a\x18/api/admin/working-hoursBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
 
 var (
 	file_calendar_v1_booking_proto_rawDescOnce sync.Once
@@ -1114,7 +1361,7 @@ func file_calendar_v1_booking_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_booking_proto_rawDescData
 }
 
-var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_calendar_v1_booking_proto_goTypes = []any{
 	(*GetCalendarRequest)(nil),           // 0: calendar.v1.GetCalendarRequest
 	(*GetCalendarResponse)(nil),          // 1: calendar.v1.GetCalendarResponse
@@ -1135,6 +1382,11 @@ var file_calendar_v1_booking_proto_goTypes = []any{
 	(*DeletePersonalTimeRequest)(nil),    // 16: calendar.v1.DeletePersonalTimeRequest
 	(*DeletePersonalTimeResponse)(nil),   // 17: calendar.v1.DeletePersonalTimeResponse
 	(*PersonalTime)(nil),                 // 18: calendar.v1.PersonalTime
+	(*GetWorkingHoursRequest)(nil),       // 19: calendar.v1.GetWorkingHoursRequest
+	(*GetWorkingHoursResponse)(nil),      // 20: calendar.v1.GetWorkingHoursResponse
+	(*UpdateWorkingHoursRequest)(nil),    // 21: calendar.v1.UpdateWorkingHoursRequest
+	(*UpdateWorkingHoursResponse)(nil),   // 22: calendar.v1.UpdateWorkingHoursResponse
+	(*WorkingHours)(nil),                 // 23: calendar.v1.WorkingHours
 }
 var file_calendar_v1_booking_proto_depIdxs = []int32{
 	2,  // 0: calendar.v1.GetCalendarResponse.calendar:type_name -> calendar.v1.Calendar
@@ -1146,23 +1398,29 @@ var file_calendar_v1_booking_proto_depIdxs = []int32{
 	11, // 6: calendar.v1.Booking.guest:type_name -> calendar.v1.Guest
 	18, // 7: calendar.v1.ListPersonalTimeResponse.personal_time:type_name -> calendar.v1.PersonalTime
 	18, // 8: calendar.v1.CreatePersonalTimeResponse.personal_time:type_name -> calendar.v1.PersonalTime
-	0,  // 9: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
-	5,  // 10: calendar.v1.BookingService.CreateBooking:input_type -> calendar.v1.CreateBookingRequest
-	7,  // 11: calendar.v1.BookingService.ListUpcomingBookings:input_type -> calendar.v1.ListUpcomingBookingsRequest
-	12, // 12: calendar.v1.BookingService.ListPersonalTime:input_type -> calendar.v1.ListPersonalTimeRequest
-	14, // 13: calendar.v1.BookingService.CreatePersonalTime:input_type -> calendar.v1.CreatePersonalTimeRequest
-	16, // 14: calendar.v1.BookingService.DeletePersonalTime:input_type -> calendar.v1.DeletePersonalTimeRequest
-	1,  // 15: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
-	6,  // 16: calendar.v1.BookingService.CreateBooking:output_type -> calendar.v1.CreateBookingResponse
-	8,  // 17: calendar.v1.BookingService.ListUpcomingBookings:output_type -> calendar.v1.ListUpcomingBookingsResponse
-	13, // 18: calendar.v1.BookingService.ListPersonalTime:output_type -> calendar.v1.ListPersonalTimeResponse
-	15, // 19: calendar.v1.BookingService.CreatePersonalTime:output_type -> calendar.v1.CreatePersonalTimeResponse
-	17, // 20: calendar.v1.BookingService.DeletePersonalTime:output_type -> calendar.v1.DeletePersonalTimeResponse
-	15, // [15:21] is the sub-list for method output_type
-	9,  // [9:15] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	23, // 9: calendar.v1.GetWorkingHoursResponse.working_hours:type_name -> calendar.v1.WorkingHours
+	23, // 10: calendar.v1.UpdateWorkingHoursResponse.working_hours:type_name -> calendar.v1.WorkingHours
+	0,  // 11: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
+	5,  // 12: calendar.v1.BookingService.CreateBooking:input_type -> calendar.v1.CreateBookingRequest
+	7,  // 13: calendar.v1.BookingService.ListUpcomingBookings:input_type -> calendar.v1.ListUpcomingBookingsRequest
+	12, // 14: calendar.v1.BookingService.ListPersonalTime:input_type -> calendar.v1.ListPersonalTimeRequest
+	14, // 15: calendar.v1.BookingService.CreatePersonalTime:input_type -> calendar.v1.CreatePersonalTimeRequest
+	16, // 16: calendar.v1.BookingService.DeletePersonalTime:input_type -> calendar.v1.DeletePersonalTimeRequest
+	19, // 17: calendar.v1.BookingService.GetWorkingHours:input_type -> calendar.v1.GetWorkingHoursRequest
+	21, // 18: calendar.v1.BookingService.UpdateWorkingHours:input_type -> calendar.v1.UpdateWorkingHoursRequest
+	1,  // 19: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
+	6,  // 20: calendar.v1.BookingService.CreateBooking:output_type -> calendar.v1.CreateBookingResponse
+	8,  // 21: calendar.v1.BookingService.ListUpcomingBookings:output_type -> calendar.v1.ListUpcomingBookingsResponse
+	13, // 22: calendar.v1.BookingService.ListPersonalTime:output_type -> calendar.v1.ListPersonalTimeResponse
+	15, // 23: calendar.v1.BookingService.CreatePersonalTime:output_type -> calendar.v1.CreatePersonalTimeResponse
+	17, // 24: calendar.v1.BookingService.DeletePersonalTime:output_type -> calendar.v1.DeletePersonalTimeResponse
+	20, // 25: calendar.v1.BookingService.GetWorkingHours:output_type -> calendar.v1.GetWorkingHoursResponse
+	22, // 26: calendar.v1.BookingService.UpdateWorkingHours:output_type -> calendar.v1.UpdateWorkingHoursResponse
+	19, // [19:27] is the sub-list for method output_type
+	11, // [11:19] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_booking_proto_init() }
@@ -1178,7 +1436,7 @@ func file_calendar_v1_booking_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_booking_proto_rawDesc), len(file_calendar_v1_booking_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

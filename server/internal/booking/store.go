@@ -39,11 +39,12 @@ type Store struct {
 	mu            sync.Mutex
 	bookings      []Booking
 	personalTimes []PersonalTime
+	workingHours  WorkingHours
 }
 
-// NewStore создаёт пустое Бронирование: начальных Записей нет.
+// NewStore создаёт пустое Бронирование: начальных Записей нет, Рабочие часы 09:00–18:00.
 func NewStore(clk clock.Clock) *Store {
-	return &Store{clock: clk}
+	return &Store{clock: clk, workingHours: DefaultWorkingHours()}
 }
 
 // Calendar строит Календарь Типа встречи на текущий момент часов.
@@ -58,6 +59,7 @@ func (s *Store) Calendar(mt catalog.MeetingType) Calendar {
 func (s *Store) calendarLocked(mt catalog.MeetingType) Calendar {
 	return buildCalendar(
 		s.clock.Now(), time.Duration(mt.DurationMinutes)*time.Minute, s.bookings, s.personalTimes,
+		s.workingHours,
 	)
 }
 

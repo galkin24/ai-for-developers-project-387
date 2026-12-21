@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiCreatePersonalTimeData, ApiCreatePersonalTimeErrors, ApiCreatePersonalTimeResponses, ApiDeletePersonalTimeData, ApiDeletePersonalTimeErrors, ApiDeletePersonalTimeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListPersonalTimeData, ApiListPersonalTimeResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses, ApiUpdateMeetingTypeData, ApiUpdateMeetingTypeErrors, ApiUpdateMeetingTypeResponses } from './types.gen';
+import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiCreatePersonalTimeData, ApiCreatePersonalTimeErrors, ApiCreatePersonalTimeResponses, ApiDeletePersonalTimeData, ApiDeletePersonalTimeErrors, ApiDeletePersonalTimeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiGetWorkingHoursData, ApiGetWorkingHoursResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListPersonalTimeData, ApiListPersonalTimeResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses, ApiUpdateMeetingTypeData, ApiUpdateMeetingTypeErrors, ApiUpdateMeetingTypeResponses, ApiUpdateOwnerData, ApiUpdateOwnerErrors, ApiUpdateOwnerResponses, ApiUpdateWorkingHoursData, ApiUpdateWorkingHoursErrors, ApiUpdateWorkingHoursResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -60,6 +60,23 @@ export const apiUpdateMeetingType = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
+ * Правка профиля Владельца
+ *
+ * Владелец меняет любое подмножество полей `name` и `bio`; непереданное поле не меняется.
+ * `name` обрезается по краям пробелов и после обрезки содержит 1–100 символов Unicode.
+ * `bio` необязательно, до 500 символов; `bio: ""` очищает описание.
+ * Неизвестные поля в теле и нарушения правил полей — 400 `validation_failed` со всеми нарушениями сразу.
+ */
+export const apiUpdateOwner = <ThrowOnError extends boolean = false>(options: Options<ApiUpdateOwnerData, ThrowOnError>): RequestResult<ApiUpdateOwnerResponses, ApiUpdateOwnerErrors, ThrowOnError> => (options.client ?? client).patch<ApiUpdateOwnerResponses, ApiUpdateOwnerErrors, ThrowOnError>({
+    url: '/api/admin/owner',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Список Личного времени
  *
  * Всё созданное Владельцем Личное время по началу по возрастанию.
@@ -70,9 +87,10 @@ export const apiListPersonalTime = <ThrowOnError extends boolean = false>(option
 /**
  * Создание Личного времени
  *
- * Владелец закрывает для записи Гостей интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве:
- * оба конца на сетке 30 минут 09:00–18:00, минимальная длительность 30 минут, дата входит в 14-дневное окно Календаря,
- * начало строго позже «сейчас». Моменты приходят в RFC 3339 с любым смещением и нормализуются к Москве.
+ * Владелец закрывает для записи Гостей интервал [start, end) внутри текущих Рабочих часов одного рабочего дня по Москве:
+ * оба конца на сетке 30 минут внутри текущих Рабочих часов, минимальная длительность 30 минут,
+ * дата входит в 14-дневное окно Календаря, начало строго позже «сейчас».
+ * Моменты приходят в RFC 3339 с любым смещением и нормализуются к Москве.
  * Нарушения правил и неизвестные поля в теле — 400 `validation_failed` со всеми нарушениями полей сразу;
  * пересечение с Записью или другим Личным временем — 409 `booking_conflict`.
  */
@@ -92,6 +110,32 @@ export const apiCreatePersonalTime = <ThrowOnError extends boolean = false>(opti
  * Неизвестный UUID — 404 `not_found`.
  */
 export const apiDeletePersonalTime = <ThrowOnError extends boolean = false>(options: Options<ApiDeletePersonalTimeData, ThrowOnError>): RequestResult<ApiDeletePersonalTimeResponses, ApiDeletePersonalTimeErrors, ThrowOnError> => (options.client ?? client).delete<ApiDeletePersonalTimeResponses, ApiDeletePersonalTimeErrors, ThrowOnError>({ url: '/api/admin/personal-time/{id}', ...options });
+
+/**
+ * Рабочие часы
+ *
+ * Текущие Рабочие часы Владельца: один непрерывный интервал Пн–Пт по Москве, по умолчанию 09:00–18:00.
+ */
+export const apiGetWorkingHours = <ThrowOnError extends boolean = false>(options?: Options<ApiGetWorkingHoursData, ThrowOnError>): RequestResult<ApiGetWorkingHoursResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiGetWorkingHoursResponses, unknown, ThrowOnError>({ url: '/api/admin/working-hours', ...options });
+
+/**
+ * Замена Рабочих часов
+ *
+ * Владелец заменяет Рабочие часы одним непрерывным интервалом Пн–Пт по Москве.
+ * Границы в формате `HH:MM` с ведущими нулями: начало не раньше 07:00, конец не позже 23:00,
+ * длительность не меньше 4 часов, обе границы на сетке 30 минут, конец строго позже начала.
+ * Новый график сразу применяется ко всему 14-дневному Календарю, включая сегодня; Сб–Вс остаются выходными.
+ * Нарушения правил, отсутствующие и неизвестные поля — 400 `validation_failed` со всеми нарушениями сразу.
+ * Существующие Записи и Личное время не удаляются и не меняются.
+ */
+export const apiUpdateWorkingHours = <ThrowOnError extends boolean = false>(options: Options<ApiUpdateWorkingHoursData, ThrowOnError>): RequestResult<ApiUpdateWorkingHoursResponses, ApiUpdateWorkingHoursErrors, ThrowOnError> => (options.client ?? client).put<ApiUpdateWorkingHoursResponses, ApiUpdateWorkingHoursErrors, ThrowOnError>({
+    url: '/api/admin/working-hours',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Запись на Слот
@@ -133,7 +177,8 @@ export const apiGetMeetingType = <ThrowOnError extends boolean = false>(options:
  * Календарь Типа встречи
  *
  * Слоты Типа встречи на 14 календарных дней с сегодняшнего по Москве. Сетку считает только сервер:
- * Рабочие часы 09:00–18:00 Пн–Пт, старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже «сейчас».
+ * текущие Рабочие часы Пн–Пт (по умолчанию 09:00–18:00, настраиваются Владельцем), старты с шагом 30 минут,
+ * Слот целиком в Рабочих часах и начинается строго позже «сейчас».
  * Неизвестный Слаг — 404 `not_found`.
  */
 export const apiGetCalendar = <ThrowOnError extends boolean = false>(options: Options<ApiGetCalendarData, ThrowOnError>): RequestResult<ApiGetCalendarResponses, ApiGetCalendarErrors, ThrowOnError> => (options.client ?? client).get<ApiGetCalendarResponses, ApiGetCalendarErrors, ThrowOnError>({ url: '/api/meeting-types/{slug}/slots', ...options });

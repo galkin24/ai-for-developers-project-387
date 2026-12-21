@@ -12,8 +12,6 @@ const (
 	// TimeZone — часовой пояс Владельца: все правила считаются в нём.
 	TimeZone   = "Europe/Moscow"
 	windowDays = 14
-	workStart  = 9 * time.Hour
-	workEnd    = 18 * time.Hour
 	startStep  = 30 * time.Minute
 )
 
@@ -40,10 +38,10 @@ type Slot struct {
 	Available bool
 }
 
-// buildCalendar строит Календарь: 14 дней с сегодняшнего по Москве, Рабочие часы 09:00–18:00 Пн–Пт,
+// buildCalendar строит Календарь: 14 дней с сегодняшнего по Москве, текущие Рабочие часы Пн–Пт,
 // старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже now.
 func buildCalendar(
-	now time.Time, duration time.Duration, bookings []Booking, personalTimes []PersonalTime,
+	now time.Time, duration time.Duration, bookings []Booking, personalTimes []PersonalTime, hours WorkingHours,
 ) Calendar {
 	year, month, day := now.In(Moscow).Date()
 
@@ -52,7 +50,7 @@ func buildCalendar(
 		midnight := time.Date(year, month, day+i, 0, 0, 0, 0, Moscow)
 		days = append(days, Day{
 			Date:  midnight.Format(time.DateOnly),
-			Slots: daySlots(midnight, now, duration, bookings, personalTimes),
+			Slots: daySlots(midnight, now, duration, bookings, personalTimes, hours),
 		})
 	}
 	return Calendar{Days: days}
@@ -60,13 +58,14 @@ func buildCalendar(
 
 func daySlots(
 	midnight, now time.Time, duration time.Duration, bookings []Booking, personalTimes []PersonalTime,
+	hours WorkingHours,
 ) []Slot {
 	slots := []Slot{}
 	if weekday := midnight.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
 		return slots
 	}
 	// В Москве нет перехода на летнее время, поэтому сдвиг от полуночи равен времени на часах.
-	for offset := workStart; offset+duration <= workEnd; offset += startStep {
+	for offset := hours.Start; offset+duration <= hours.End; offset += startStep {
 		start := midnight.Add(offset)
 		if !start.After(now) {
 			continue

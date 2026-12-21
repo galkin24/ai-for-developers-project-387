@@ -102,6 +102,150 @@ func (x *GetOwnerResponse) GetOwner() *Owner {
 	return nil
 }
 
+type UpdateOwnerRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Тело PATCH: меняются только переданные поля.
+	Patch         *OwnerPatch `protobuf:"bytes,1,opt,name=patch,proto3" json:"patch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateOwnerRequest) Reset() {
+	*x = UpdateOwnerRequest{}
+	mi := &file_calendar_v1_owner_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateOwnerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateOwnerRequest) ProtoMessage() {}
+
+func (x *UpdateOwnerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_owner_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateOwnerRequest.ProtoReflect.Descriptor instead.
+func (*UpdateOwnerRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_owner_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UpdateOwnerRequest) GetPatch() *OwnerPatch {
+	if x != nil {
+		return x.Patch
+	}
+	return nil
+}
+
+// OwnerPatch — изменяемые поля профиля Владельца.
+type OwnerPatch struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Имя: 1–100 символов Unicode после обрезки пробелов.
+	Name *string `protobuf:"bytes,1,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	// Короткое описание: до 500 символов; пустая строка очищает описание.
+	Bio           *string `protobuf:"bytes,2,opt,name=bio,proto3,oneof" json:"bio,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OwnerPatch) Reset() {
+	*x = OwnerPatch{}
+	mi := &file_calendar_v1_owner_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OwnerPatch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OwnerPatch) ProtoMessage() {}
+
+func (x *OwnerPatch) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_owner_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OwnerPatch.ProtoReflect.Descriptor instead.
+func (*OwnerPatch) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_owner_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *OwnerPatch) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *OwnerPatch) GetBio() string {
+	if x != nil && x.Bio != nil {
+		return *x.Bio
+	}
+	return ""
+}
+
+type UpdateOwnerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         *Owner                 `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateOwnerResponse) Reset() {
+	*x = UpdateOwnerResponse{}
+	mi := &file_calendar_v1_owner_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateOwnerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateOwnerResponse) ProtoMessage() {}
+
+func (x *UpdateOwnerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_owner_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateOwnerResponse.ProtoReflect.Descriptor instead.
+func (*UpdateOwnerResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_owner_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateOwnerResponse) GetOwner() *Owner {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
 // Owner — профиль Владельца, к которому записываются Гости.
 type Owner struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -114,7 +258,7 @@ type Owner struct {
 
 func (x *Owner) Reset() {
 	*x = Owner{}
-	mi := &file_calendar_v1_owner_proto_msgTypes[2]
+	mi := &file_calendar_v1_owner_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -126,7 +270,7 @@ func (x *Owner) String() string {
 func (*Owner) ProtoMessage() {}
 
 func (x *Owner) ProtoReflect() protoreflect.Message {
-	mi := &file_calendar_v1_owner_proto_msgTypes[2]
+	mi := &file_calendar_v1_owner_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -139,7 +283,7 @@ func (x *Owner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Owner.ProtoReflect.Descriptor instead.
 func (*Owner) Descriptor() ([]byte, []int) {
-	return file_calendar_v1_owner_proto_rawDescGZIP(), []int{2}
+	return file_calendar_v1_owner_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Owner) GetName() string {
@@ -163,14 +307,25 @@ const file_calendar_v1_owner_proto_rawDesc = "" +
 	"\x17calendar/v1/owner.proto\x12\vcalendar.v1\x1a\x1cgoogle/api/annotations.proto\"\x11\n" +
 	"\x0fGetOwnerRequest\"<\n" +
 	"\x10GetOwnerResponse\x12(\n" +
+	"\x05owner\x18\x01 \x01(\v2\x12.calendar.v1.OwnerR\x05owner\"C\n" +
+	"\x12UpdateOwnerRequest\x12-\n" +
+	"\x05patch\x18\x01 \x01(\v2\x17.calendar.v1.OwnerPatchR\x05patch\"M\n" +
+	"\n" +
+	"OwnerPatch\x12\x17\n" +
+	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x15\n" +
+	"\x03bio\x18\x02 \x01(\tH\x01R\x03bio\x88\x01\x01B\a\n" +
+	"\x05_nameB\x06\n" +
+	"\x04_bio\"?\n" +
+	"\x13UpdateOwnerResponse\x12(\n" +
 	"\x05owner\x18\x01 \x01(\v2\x12.calendar.v1.OwnerR\x05owner\":\n" +
 	"\x05Owner\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x15\n" +
 	"\x03bio\x18\x02 \x01(\tH\x00R\x03bio\x88\x01\x01B\x06\n" +
-	"\x04_bio2r\n" +
+	"\x04_bio2\xec\x01\n" +
 	"\fOwnerService\x12b\n" +
 	"\bGetOwner\x12\x1c.calendar.v1.GetOwnerRequest\x1a\x1d.calendar.v1.GetOwnerResponse\"\x19\x82\xd3\xe4\x93\x02\x13b\x05owner\x12\n" +
-	"/api/ownerBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
+	"/api/owner\x12x\n" +
+	"\vUpdateOwner\x12\x1f.calendar.v1.UpdateOwnerRequest\x1a .calendar.v1.UpdateOwnerResponse\"&\x82\xd3\xe4\x93\x02 :\x05patchb\x05owner2\x10/api/admin/ownerBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
 
 var (
 	file_calendar_v1_owner_proto_rawDescOnce sync.Once
@@ -184,21 +339,28 @@ func file_calendar_v1_owner_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_owner_proto_rawDescData
 }
 
-var file_calendar_v1_owner_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_calendar_v1_owner_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_calendar_v1_owner_proto_goTypes = []any{
-	(*GetOwnerRequest)(nil),  // 0: calendar.v1.GetOwnerRequest
-	(*GetOwnerResponse)(nil), // 1: calendar.v1.GetOwnerResponse
-	(*Owner)(nil),            // 2: calendar.v1.Owner
+	(*GetOwnerRequest)(nil),     // 0: calendar.v1.GetOwnerRequest
+	(*GetOwnerResponse)(nil),    // 1: calendar.v1.GetOwnerResponse
+	(*UpdateOwnerRequest)(nil),  // 2: calendar.v1.UpdateOwnerRequest
+	(*OwnerPatch)(nil),          // 3: calendar.v1.OwnerPatch
+	(*UpdateOwnerResponse)(nil), // 4: calendar.v1.UpdateOwnerResponse
+	(*Owner)(nil),               // 5: calendar.v1.Owner
 }
 var file_calendar_v1_owner_proto_depIdxs = []int32{
-	2, // 0: calendar.v1.GetOwnerResponse.owner:type_name -> calendar.v1.Owner
-	0, // 1: calendar.v1.OwnerService.GetOwner:input_type -> calendar.v1.GetOwnerRequest
-	1, // 2: calendar.v1.OwnerService.GetOwner:output_type -> calendar.v1.GetOwnerResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 0: calendar.v1.GetOwnerResponse.owner:type_name -> calendar.v1.Owner
+	3, // 1: calendar.v1.UpdateOwnerRequest.patch:type_name -> calendar.v1.OwnerPatch
+	5, // 2: calendar.v1.UpdateOwnerResponse.owner:type_name -> calendar.v1.Owner
+	0, // 3: calendar.v1.OwnerService.GetOwner:input_type -> calendar.v1.GetOwnerRequest
+	2, // 4: calendar.v1.OwnerService.UpdateOwner:input_type -> calendar.v1.UpdateOwnerRequest
+	1, // 5: calendar.v1.OwnerService.GetOwner:output_type -> calendar.v1.GetOwnerResponse
+	4, // 6: calendar.v1.OwnerService.UpdateOwner:output_type -> calendar.v1.UpdateOwnerResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_owner_proto_init() }
@@ -206,14 +368,15 @@ func file_calendar_v1_owner_proto_init() {
 	if File_calendar_v1_owner_proto != nil {
 		return
 	}
-	file_calendar_v1_owner_proto_msgTypes[2].OneofWrappers = []any{}
+	file_calendar_v1_owner_proto_msgTypes[3].OneofWrappers = []any{}
+	file_calendar_v1_owner_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_owner_proto_rawDesc), len(file_calendar_v1_owner_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

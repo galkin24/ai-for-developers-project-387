@@ -296,6 +296,20 @@ export type Owner = {
 };
 
 /**
+ * Правка профиля Владельца: только переданные поля меняются. Других полей в теле быть не должно.
+ */
+export type OwnerUpdate = {
+    /**
+     * Имя: 1–100 символов после обрезки пробелов по краям
+     */
+    name?: string;
+    /**
+     * Короткое описание: до 500 символов; пустая строка очищает описание
+     */
+    bio?: string;
+};
+
+/**
  * Личное время: интервал [start, end), который Владелец закрыл для записи Гостей
  */
 export type PersonalTime = {
@@ -318,11 +332,11 @@ export type PersonalTime = {
  */
 export type PersonalTimeCreate = {
     /**
-     * Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+     * Начало на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением
      */
     start: string;
     /**
-     * Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+     * Конец на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением
      */
     end: string;
 };
@@ -353,6 +367,20 @@ export type Slot = {
      * false — Слот пересекается с Записью или Личным временем (занят)
      */
     available: boolean;
+};
+
+/**
+ * Рабочие часы: один непрерывный интервал рабочих дней Пн–Пт по Москве
+ */
+export type WorkingHours = {
+    /**
+     * Начало рабочего дня, HH:MM по Москве; не раньше 07:00 и на сетке 30 минут
+     */
+    start: string;
+    /**
+     * Конец рабочего дня, HH:MM по Москве; не позже 23:00, на сетке 30 минут, длительность не меньше 4 часов
+     */
+    end: string;
 };
 
 export type ApiListUpcomingBookingsData = {
@@ -435,6 +463,31 @@ export type ApiUpdateMeetingTypeResponses = {
 
 export type ApiUpdateMeetingTypeResponse = ApiUpdateMeetingTypeResponses[keyof ApiUpdateMeetingTypeResponses];
 
+export type ApiUpdateOwnerData = {
+    body: OwnerUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/admin/owner';
+};
+
+export type ApiUpdateOwnerErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+};
+
+export type ApiUpdateOwnerError = ApiUpdateOwnerErrors[keyof ApiUpdateOwnerErrors];
+
+export type ApiUpdateOwnerResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Owner;
+};
+
+export type ApiUpdateOwnerResponse = ApiUpdateOwnerResponses[keyof ApiUpdateOwnerResponses];
+
 export type ApiListPersonalTimeData = {
     body?: never;
     path?: never;
@@ -506,6 +559,47 @@ export type ApiDeletePersonalTimeResponses = {
 };
 
 export type ApiDeletePersonalTimeResponse = ApiDeletePersonalTimeResponses[keyof ApiDeletePersonalTimeResponses];
+
+export type ApiGetWorkingHoursData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/working-hours';
+};
+
+export type ApiGetWorkingHoursResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: WorkingHours;
+};
+
+export type ApiGetWorkingHoursResponse = ApiGetWorkingHoursResponses[keyof ApiGetWorkingHoursResponses];
+
+export type ApiUpdateWorkingHoursData = {
+    body: WorkingHours;
+    path?: never;
+    query?: never;
+    url: '/api/admin/working-hours';
+};
+
+export type ApiUpdateWorkingHoursErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+};
+
+export type ApiUpdateWorkingHoursError = ApiUpdateWorkingHoursErrors[keyof ApiUpdateWorkingHoursErrors];
+
+export type ApiUpdateWorkingHoursResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: WorkingHours;
+};
+
+export type ApiUpdateWorkingHoursResponse = ApiUpdateWorkingHoursResponses[keyof ApiUpdateWorkingHoursResponses];
 
 export type ApiCreateBookingData = {
     body: BookingCreate;

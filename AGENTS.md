@@ -50,6 +50,10 @@ mise run fix                      # автоисправление формат�
 
 GitHub Issues репозитория `galkin24/ai-for-developers-project-387`, работа через `gh`. See `docs/agents/issue-tracker.md`.
 
+### Агент в GitHub Actions
+
+Тот же набор правил действует для агента OpenCode в `.github/workflows/opencode.yml` (вызов `/oc` или `/opencode` в комментарии, описание в README.md). На раннере скиллы лежат в `~/.agents/skills` (копия `.claude/skills`), задача — текст комментария, обсуждение читай через `gh issue view <n> --comments`. Комментарии публикуй через `gh` с `GH_TOKEN` по умолчанию, ветки и PR — токеном `AGENT_GITHUB_TOKEN` (`GH_TOKEN="$AGENT_GITHUB_TOKEN" gh pr create`).
+
 ### История первого проекта
 
 Приложение перенесено из [`galkin24/ai-for-developers-project-386`](https://github.com/galkin24/ai-for-developers-project-386). Номера тикетов в коммитах, ADR и `GLOSSARY.md` до переноса (`#1`–`#41`) относятся к трекеру того репозитория, а не текущего:

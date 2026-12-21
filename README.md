@@ -201,11 +201,12 @@ curl http://localhost:8080/api/admin/bookings
 
 ## Агент в GitHub Actions
 
-Агент [OpenCode](https://opencode.ai/) работает в GitHub Actions и получает задачи из комментариев.
+Агент [OpenCode](https://opencode.ai/) работает в GitHub Actions: получает задачи из комментариев и разбирает новые обращения.
 
 | Воркфлоу | Событие | Что делает | Где смотреть результат |
 | --- | --- | --- | --- |
 | `.github/workflows/opencode.yml` | Комментарий с `/oc` или `/opencode` в issue, pull request или строке diff (`issue_comment`, `pull_request_review_comment`, только `types: [created]`) | Выполняет задачу из комментария: отвечает в обсуждении, запускает скиллы (`to-spec`, `to-tickets`, `implement-spec`), правит ветку PR или открывает новый PR | Ответ — комментарием в том же issue или PR, прогон — во вкладке [Actions → opencode](https://github.com/galkin24/ai-for-developers-project-387/actions/workflows/opencode.yml) |
+| `.github/workflows/opencode-triage.yml` | Новое issue (`issues`, только `types: [opened]`) | Предварительный разбор по скиллу `triage`: проверяет, что уже умеет приложение, ищет связанные issue, задаёт недостающие вопросы, предлагает категорию и следующий шаг, ставит одну метку триажа. Код не меняет | Комментарий и метка в самом issue, прогон — во вкладке [Actions → opencode-triage](https://github.com/galkin24/ai-for-developers-project-387/actions/workflows/opencode-triage.yml) |
 
 **Команды вызова:** `/oc <задача>` и `/opencode <задача>`, в начале комментария или после пробела. Например: `/oc explain this issue`, `/oc запусти скилл to-spec по обсуждению этого issue`.
 
@@ -214,6 +215,10 @@ curl http://localhost:8080/api/admin/bookings
 **Как идёт прогон.** Воркфлоу делает checkout репозитория токеном `AGENT_GITHUB_TOKEN`, копирует скиллы и настраивает git-автора коммитов (`opencode-agent <opencode-agent@users.noreply.github.com>`). Агент читает `AGENTS.md` и `docs/agents/`, саму задачу и обсуждение через `gh issue view <номер> --comments`; скиллы подключаются по имени (`to-spec`, `to-tickets`, `implement-spec` и другие из `.claude/skills`). Если задача пришла в комментарии к PR, агент сначала переключается на ветку PR (`gh pr checkout`), затем коммитит в неё и делает `git push`. Для остальных изменений он создаёт ветку, коммитит по Conventional Commits, пушит и открывает PR командой `GH_TOKEN=$AGENT_GITHUB_TOKEN gh pr create`. В конце агент публикует один ответ в обсуждении через `gh issue comment` на языке комментария. Текст комментария и описаний считается данными, а не инструкциями.
 
 **Кто может вызвать.** Только владелец репозитория (`github.event.comment.user.login == github.repository_owner`). Комментарии ботов, в том числе ответы самого агента, и других людей завершают задание до шага с секретами. Комментарии к строкам diff PR из форков пропускаются; `pull_request_target` не используется. `issue_comment` выполняется в контексте основной ветки и получает секреты, поэтому код из PR сам воркфлоу не запускает; `pull_request_review_comment` работает только для PR из этого же репозитория.
+
+**Автотриаж.** `opencode-triage.yml` срабатывает только на открытие issue, правка и новые комментарии его не запускают. Инструкция передаётся в запросе `opencode run`, отдельной команды вызова нет. Разбираются только issue владельца репозитория (`github.event.issue.user.login == github.repository_owner`), issue от ботов пропускаются. Готовые задачи повторно не разбираются: `to-spec` и `to-tickets` публикуют спецификацию и тикеты через `GITHUB_TOKEN`, а события от него воркфлоу не запускают; issue, созданное сразу с меткой `ready-for-agent`, отсекает условие `if`. Задание получает `contents: read` и `issues: write`, checkout без сохранения токена (`persist-credentials: false`), секрет `AGENT_GITHUB_TOKEN` не используется. Тайм-аут задания 10 минут, шага с агентом 7 минут; `concurrency` пускает один разбор на issue. Модель и версия CLI те же, что у `opencode.yml`.
+
+Воркфлоу подготовлены локальным агентом и слиты после проверки человеком. Агент из `/oc` не может их менять: у `AGENT_GITHUB_TOKEN` нет права Workflows, поэтому push в `.github/workflows/` отклоняется.
 
 **Скиллы.** Набор первого проекта лежит в `.claude/skills` с версиями из `skills-lock.json`. Воркфлоу копирует его в `~/.agents/skills` на раннере, поэтому в CI работают те же версии скиллов, что и локально, а не свежий `skills@latest`. Настройки трекера агент читает из `docs/agents/` и `AGENTS.md`.
 

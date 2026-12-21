@@ -23,7 +23,7 @@ const emit = defineEmits<{ select: [slot: Slot] }>();
               'flex w-full items-center justify-between rounded-md border px-3 py-2 text-sm',
               slot.available
                 ? 'hover:border-primary'
-                : 'bg-muted text-muted-foreground cursor-not-allowed',
+                : 'bg-muted text-foreground cursor-not-allowed',
             )
           "
           @click="emit('select', slot)"

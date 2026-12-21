@@ -203,7 +203,7 @@ describe("Календарь Гостя на /book/:slug", () => {
 
     const [busy, free] = wrapper.findAll('[data-testid="slot"]');
     expect(busy!.attributes("disabled")).toBeDefined();
-    expect(busy!.classes()).toContain("text-muted-foreground");
+    expect(busy!.classes()).toContain("text-foreground");
     expect(busy!.text()).toContain("занято");
     expect(free!.attributes("disabled")).toBeUndefined();
     expect(free!.text()).not.toContain("занято");

@@ -26,7 +26,7 @@ const tabs = [
 
       <nav
         aria-label="Разделы"
-        class="bg-muted text-muted-foreground flex gap-1 self-start rounded-lg p-1"
+        class="bg-muted text-foreground flex gap-1 self-start rounded-lg p-1"
       >
         <RouterLink
           v-for="tab in tabs"

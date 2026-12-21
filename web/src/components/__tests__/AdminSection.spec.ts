@@ -4,6 +4,7 @@ import { createMemoryHistory } from "vue-router";
 
 import {
   apiGetOwner,
+  apiGetWorkingHours,
   apiListMeetingTypes,
   apiListPersonalTime,
   apiListUpcomingBookings,
@@ -13,6 +14,9 @@ import App from "../../App.vue";
 import { createAppRouter } from "../../router";
 
 vi.mock("@/api/generated", () => ({
+  apiGetWorkingHours: vi.fn(),
+  apiUpdateOwner: vi.fn(),
+  apiUpdateWorkingHours: vi.fn(),
   apiGetMeetingType: vi.fn(),
   apiGetOwner: vi.fn(),
   apiListMeetingTypes: vi.fn(),
@@ -48,6 +52,10 @@ beforeEach(() => {
     data: { personalTime: [] },
     error: undefined,
   } as Awaited<ReturnType<typeof apiListPersonalTime>>);
+  vi.mocked(apiGetWorkingHours).mockResolvedValue({
+    data: { start: "09:00", end: "18:00" },
+    error: undefined,
+  } as Awaited<ReturnType<typeof apiGetWorkingHours>>);
 });
 
 describe("Вход в раздел Владельца", () => {
@@ -83,6 +91,7 @@ describe("Вкладки раздела Владельца", () => {
       ["Предстоящие встречи", "/admin"],
       ["Типы встреч", "/admin/meeting-types"],
       ["Личное время", "/admin/personal-time"],
+      ["Настройки", "/admin/settings"],
     ]);
     expect(activeTab(wrapper)).toEqual(["Предстоящие встречи"]);
     expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(true);
@@ -102,6 +111,14 @@ describe("Вкладки раздела Владельца", () => {
 
     expect(activeTab(wrapper)).toEqual(["Личное время"]);
     expect(wrapper.find('[data-testid="personal-time-page"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(false);
+  });
+
+  it("/admin/settings открывается напрямую с активной вкладкой «Настройки»", async () => {
+    const { wrapper } = await mountAt("/admin/settings");
+
+    expect(activeTab(wrapper)).toEqual(["Настройки"]);
+    expect(wrapper.find('[data-testid="settings-page"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(false);
   });
 

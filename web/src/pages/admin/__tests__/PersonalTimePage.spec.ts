@@ -5,14 +5,19 @@ import { createMemoryHistory } from "vue-router";
 import {
   apiCreatePersonalTime,
   apiDeletePersonalTime,
+  apiGetWorkingHours,
   apiListPersonalTime,
   type PersonalTime,
+  type WorkingHours,
 } from "@/api/generated";
 
 import App from "../../../App.vue";
 import { createAppRouter } from "../../../router";
 
 vi.mock("@/api/generated", () => ({
+  apiGetWorkingHours: vi.fn(),
+  apiUpdateOwner: vi.fn(),
+  apiUpdateWorkingHours: vi.fn(),
   apiCreateBooking: vi.fn(),
   apiCreateMeetingType: vi.fn(),
   apiCreatePersonalTime: vi.fn(),
@@ -29,6 +34,13 @@ vi.mock("@/api/generated", () => ({
 type ListResult = Awaited<ReturnType<typeof apiListPersonalTime>>;
 type CreateResult = Awaited<ReturnType<typeof apiCreatePersonalTime>>;
 type DeleteResult = Awaited<ReturnType<typeof apiDeletePersonalTime>>;
+type WorkingHoursResult = Awaited<ReturnType<typeof apiGetWorkingHours>>;
+
+const defaultWorkingHours: WorkingHours = { start: "09:00", end: "18:00" };
+
+function workingHoursOk(hours: WorkingHours): WorkingHoursResult {
+  return { data: hours, error: undefined } as WorkingHoursResult;
+}
 
 const morning: PersonalTime = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -72,8 +84,12 @@ function deleteFailed(status: number, error: object): DeleteResult {
 
 let wrapper: VueWrapper | undefined;
 
-async function mountPage(personalTime: PersonalTime[] = []) {
+async function mountPage(
+  personalTime: PersonalTime[] = [],
+  workingHours: WorkingHours = defaultWorkingHours,
+) {
   vi.mocked(apiListPersonalTime).mockResolvedValue(listOk(personalTime));
+  vi.mocked(apiGetWorkingHours).mockResolvedValue(workingHoursOk(workingHours));
   const router = createAppRouter(createMemoryHistory());
   await router.push("/admin/personal-time");
   wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body });
@@ -202,6 +218,34 @@ describe("Создание Личного времени", () => {
     expect(page.get('[data-testid="personal-time-when"]').text()).toBe(
       "Вторник, 22 декабря, 10:00–12:00",
     );
+  });
+
+  it("берёт варианты и «Весь день» из текущих Рабочих часов", async () => {
+    const page = await mountPage([], { start: "10:00", end: "14:00" });
+    await openDialog(page);
+
+    const starts = Array.from((field("Начало") as HTMLSelectElement).options).map((o) => o.value);
+    const ends = Array.from((field("Конец") as HTMLSelectElement).options).map((o) => o.value);
+    expect(starts[0]).toBe("10:00");
+    expect(starts[starts.length - 1]).toBe("13:30");
+    expect(ends[0]).toBe("10:30");
+    expect(ends[ends.length - 1]).toBe("14:00");
+
+    await clickInDialog("Весь день");
+    expect(field("Начало").value).toBe("10:00");
+    expect(field("Конец").value).toBe("14:00");
+  });
+
+  it("показывает ошибку, если Рабочие часы не загрузились", async () => {
+    const page = await mountPage();
+    vi.mocked(apiGetWorkingHours).mockResolvedValue({
+      data: undefined,
+      error: "Internal Server Error",
+    } as unknown as WorkingHoursResult);
+    await openDialog(page);
+
+    expect(dialog().textContent).toContain("Не удалось загрузить Рабочие часы");
+    expect((field("Начало") as HTMLSelectElement).disabled).toBe(true);
   });
 
   it("кнопка «Весь день» подставляет 09:00–18:00", async () => {

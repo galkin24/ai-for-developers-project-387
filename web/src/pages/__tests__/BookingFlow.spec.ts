@@ -17,6 +17,9 @@ import App from "../../App.vue";
 import { createAppRouter } from "../../router";
 
 vi.mock("@/api/generated", () => ({
+  apiGetWorkingHours: vi.fn(),
+  apiUpdateOwner: vi.fn(),
+  apiUpdateWorkingHours: vi.fn(),
   apiCreateBooking: vi.fn(),
   apiGetCalendar: vi.fn(),
   apiGetMeetingType: vi.fn(),

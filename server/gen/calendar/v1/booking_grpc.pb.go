@@ -25,6 +25,8 @@ const (
 	BookingService_ListPersonalTime_FullMethodName     = "/calendar.v1.BookingService/ListPersonalTime"
 	BookingService_CreatePersonalTime_FullMethodName   = "/calendar.v1.BookingService/CreatePersonalTime"
 	BookingService_DeletePersonalTime_FullMethodName   = "/calendar.v1.BookingService/DeletePersonalTime"
+	BookingService_GetWorkingHours_FullMethodName      = "/calendar.v1.BookingService/GetWorkingHours"
+	BookingService_UpdateWorkingHours_FullMethodName   = "/calendar.v1.BookingService/UpdateWorkingHours"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -51,6 +53,11 @@ type BookingServiceClient interface {
 	// DeletePersonalTime удаляет Личное время по UUID; REST отвечает 204.
 	// Неизвестный UUID — NOT_FOUND (not_found).
 	DeletePersonalTime(ctx context.Context, in *DeletePersonalTimeRequest, opts ...grpc.CallOption) (*DeletePersonalTimeResponse, error)
+	// GetWorkingHours возвращает текущие Рабочие часы Владельца: один интервал Пн–Пт по Москве.
+	GetWorkingHours(ctx context.Context, in *GetWorkingHoursRequest, opts ...grpc.CallOption) (*GetWorkingHoursResponse, error)
+	// UpdateWorkingHours заменяет Рабочие часы Владельца; график сразу применяется ко всему
+	// 14-дневному Календарю. Нарушения полей — INVALID_ARGUMENT (validation_failed).
+	UpdateWorkingHours(ctx context.Context, in *UpdateWorkingHoursRequest, opts ...grpc.CallOption) (*UpdateWorkingHoursResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -121,6 +128,26 @@ func (c *bookingServiceClient) DeletePersonalTime(ctx context.Context, in *Delet
 	return out, nil
 }
 
+func (c *bookingServiceClient) GetWorkingHours(ctx context.Context, in *GetWorkingHoursRequest, opts ...grpc.CallOption) (*GetWorkingHoursResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetWorkingHoursResponse)
+	err := c.cc.Invoke(ctx, BookingService_GetWorkingHours_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) UpdateWorkingHours(ctx context.Context, in *UpdateWorkingHoursRequest, opts ...grpc.CallOption) (*UpdateWorkingHoursResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateWorkingHoursResponse)
+	err := c.cc.Invoke(ctx, BookingService_UpdateWorkingHours_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
@@ -145,6 +172,11 @@ type BookingServiceServer interface {
 	// DeletePersonalTime удаляет Личное время по UUID; REST отвечает 204.
 	// Неизвестный UUID — NOT_FOUND (not_found).
 	DeletePersonalTime(context.Context, *DeletePersonalTimeRequest) (*DeletePersonalTimeResponse, error)
+	// GetWorkingHours возвращает текущие Рабочие часы Владельца: один интервал Пн–Пт по Москве.
+	GetWorkingHours(context.Context, *GetWorkingHoursRequest) (*GetWorkingHoursResponse, error)
+	// UpdateWorkingHours заменяет Рабочие часы Владельца; график сразу применяется ко всему
+	// 14-дневному Календарю. Нарушения полей — INVALID_ARGUMENT (validation_failed).
+	UpdateWorkingHours(context.Context, *UpdateWorkingHoursRequest) (*UpdateWorkingHoursResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -172,6 +204,12 @@ func (UnimplementedBookingServiceServer) CreatePersonalTime(context.Context, *Cr
 }
 func (UnimplementedBookingServiceServer) DeletePersonalTime(context.Context, *DeletePersonalTimeRequest) (*DeletePersonalTimeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeletePersonalTime not implemented")
+}
+func (UnimplementedBookingServiceServer) GetWorkingHours(context.Context, *GetWorkingHoursRequest) (*GetWorkingHoursResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWorkingHours not implemented")
+}
+func (UnimplementedBookingServiceServer) UpdateWorkingHours(context.Context, *UpdateWorkingHoursRequest) (*UpdateWorkingHoursResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateWorkingHours not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -302,6 +340,42 @@ func _BookingService_DeletePersonalTime_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_GetWorkingHours_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWorkingHoursRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).GetWorkingHours(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_GetWorkingHours_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).GetWorkingHours(ctx, req.(*GetWorkingHoursRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_UpdateWorkingHours_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateWorkingHoursRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).UpdateWorkingHours(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_UpdateWorkingHours_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).UpdateWorkingHours(ctx, req.(*UpdateWorkingHoursRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -332,6 +406,14 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeletePersonalTime",
 			Handler:    _BookingService_DeletePersonalTime_Handler,
+		},
+		{
+			MethodName: "GetWorkingHours",
+			Handler:    _BookingService_GetWorkingHours_Handler,
+		},
+		{
+			MethodName: "UpdateWorkingHours",
+			Handler:    _BookingService_UpdateWorkingHours_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

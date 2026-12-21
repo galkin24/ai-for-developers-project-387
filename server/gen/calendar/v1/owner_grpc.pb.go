@@ -19,16 +19,21 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	OwnerService_GetOwner_FullMethodName = "/calendar.v1.OwnerService/GetOwner"
+	OwnerService_GetOwner_FullMethodName    = "/calendar.v1.OwnerService/GetOwner"
+	OwnerService_UpdateOwner_FullMethodName = "/calendar.v1.OwnerService/UpdateOwner"
 )
 
 // OwnerServiceClient is the client API for OwnerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// OwnerService отдаёт профиль Владельца.
+// OwnerService отдаёт и меняет профиль Владельца.
 type OwnerServiceClient interface {
+	// GetOwner возвращает публичный профиль Владельца.
 	GetOwner(ctx context.Context, in *GetOwnerRequest, opts ...grpc.CallOption) (*GetOwnerResponse, error)
+	// UpdateOwner меняет переданные поля профиля Владельца (раздел Владельца).
+	// Нарушения полей и неизвестные поля — INVALID_ARGUMENT (validation_failed).
+	UpdateOwner(ctx context.Context, in *UpdateOwnerRequest, opts ...grpc.CallOption) (*UpdateOwnerResponse, error)
 }
 
 type ownerServiceClient struct {
@@ -49,13 +54,27 @@ func (c *ownerServiceClient) GetOwner(ctx context.Context, in *GetOwnerRequest, 
 	return out, nil
 }
 
+func (c *ownerServiceClient) UpdateOwner(ctx context.Context, in *UpdateOwnerRequest, opts ...grpc.CallOption) (*UpdateOwnerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateOwnerResponse)
+	err := c.cc.Invoke(ctx, OwnerService_UpdateOwner_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OwnerServiceServer is the server API for OwnerService service.
 // All implementations must embed UnimplementedOwnerServiceServer
 // for forward compatibility.
 //
-// OwnerService отдаёт профиль Владельца.
+// OwnerService отдаёт и меняет профиль Владельца.
 type OwnerServiceServer interface {
+	// GetOwner возвращает публичный профиль Владельца.
 	GetOwner(context.Context, *GetOwnerRequest) (*GetOwnerResponse, error)
+	// UpdateOwner меняет переданные поля профиля Владельца (раздел Владельца).
+	// Нарушения полей и неизвестные поля — INVALID_ARGUMENT (validation_failed).
+	UpdateOwner(context.Context, *UpdateOwnerRequest) (*UpdateOwnerResponse, error)
 	mustEmbedUnimplementedOwnerServiceServer()
 }
 
@@ -68,6 +87,9 @@ type UnimplementedOwnerServiceServer struct{}
 
 func (UnimplementedOwnerServiceServer) GetOwner(context.Context, *GetOwnerRequest) (*GetOwnerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOwner not implemented")
+}
+func (UnimplementedOwnerServiceServer) UpdateOwner(context.Context, *UpdateOwnerRequest) (*UpdateOwnerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateOwner not implemented")
 }
 func (UnimplementedOwnerServiceServer) mustEmbedUnimplementedOwnerServiceServer() {}
 func (UnimplementedOwnerServiceServer) testEmbeddedByValue()                      {}
@@ -108,6 +130,24 @@ func _OwnerService_GetOwner_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OwnerService_UpdateOwner_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateOwnerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OwnerServiceServer).UpdateOwner(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OwnerService_UpdateOwner_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OwnerServiceServer).UpdateOwner(ctx, req.(*UpdateOwnerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OwnerService_ServiceDesc is the grpc.ServiceDesc for OwnerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -118,6 +158,10 @@ var OwnerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOwner",
 			Handler:    _OwnerService_GetOwner_Handler,
+		},
+		{
+			MethodName: "UpdateOwner",
+			Handler:    _OwnerService_UpdateOwner_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

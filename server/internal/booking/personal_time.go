@@ -39,8 +39,6 @@ const (
 	msgPersonalTimeEndInvalid    = "Конец должен быть моментом в формате RFC 3339"
 	msgPersonalTimeOrder         = "Конец должен быть позже начала"
 	msgPersonalTimeTooShort      = "Минимальная длительность Личного времени — 30 минут"
-	msgPersonalTimeStartGrid     = "Начало должно быть на сетке 30 минут с 09:00 до 18:00"
-	msgPersonalTimeEndGrid       = "Конец должен быть на сетке 30 минут с 09:00 до 18:00"
 	msgPersonalTimeSameDay       = "Начало и конец должны быть в одном дне"
 	msgPersonalTimeOutsideWindow = "Дата должна входить в ближайшие 14 дней"
 	msgPersonalTimeWeekend       = "Личное время можно ставить только в рабочий день (Пн–Пт)"
@@ -53,7 +51,7 @@ const (
 // nil в start или end означает, что момент не разобрался как RFC 3339: для такого поля
 // форматная ошибка уже в fields, а зависящие от него правила интервала не проверяются.
 // Возвращает не больше одной ошибки на поле start и end; все нарушения — сразу.
-func validatePersonalTime(now time.Time, start, end *time.Time) []apierr.FieldError {
+func validatePersonalTime(now time.Time, start, end *time.Time, hours WorkingHours) []apierr.FieldError {
 	var fields []apierr.FieldError
 	set := func(field, message string) {
 		if slices.ContainsFunc(fields, func(f apierr.FieldError) bool { return f.Field == field }) {
@@ -74,17 +72,20 @@ func validatePersonalTime(now time.Time, start, end *time.Time) []apierr.FieldEr
 		}
 	}
 
+	startGridMsg := "Начало должно быть на сетке 30 минут с " + FormatClock(hours.Start) + " до " + FormatClock(hours.End)
+	endGridMsg := "Конец должен быть на сетке 30 минут с " + FormatClock(hours.Start) + " до " + FormatClock(hours.End)
+
 	var s, e time.Time
 	if start != nil {
 		s = start.In(Moscow)
-		if !onGrid(s) {
-			set("start", msgPersonalTimeStartGrid)
+		if !onGrid(s, hours) {
+			set("start", startGridMsg)
 		}
 	}
 	if end != nil {
 		e = end.In(Moscow)
-		if !onGrid(e) {
-			set("end", msgPersonalTimeEndGrid)
+		if !onGrid(e, hours) {
+			set("end", endGridMsg)
 		}
 	}
 	if start != nil && end != nil && s.Format(time.DateOnly) != e.Format(time.DateOnly) {
@@ -116,13 +117,15 @@ func validatePersonalTime(now time.Time, start, end *time.Time) []apierr.FieldEr
 	return fields
 }
 
-// onGrid — момент лежит на 30-минутной сетке между 09:00 и 18:00 включительно.
-func onGrid(t time.Time) bool {
+// onGrid — момент лежит на 30-минутной сетке внутри Рабочих часов включительно.
+func onGrid(t time.Time, hours WorkingHours) bool {
 	if t.Second() != 0 || t.Nanosecond() != 0 || t.Minute()%30 != 0 {
 		return false
 	}
 	minutes := t.Hour()*60 + t.Minute()
-	return minutes >= int(workStart/time.Minute) && minutes <= int(workEnd/time.Minute)
+	start := int(hours.Start / time.Minute)
+	end := int(hours.End / time.Minute)
+	return minutes >= start && minutes <= end
 }
 
 // CreatePersonalTime проверяет и сохраняет Личное время. Валидация, проверка пересечений
@@ -142,7 +145,7 @@ func (s *Store) createPersonalTime(
 	defer s.mu.Unlock()
 
 	fields := slices.Clone(formatFields)
-	fields = append(fields, validatePersonalTime(s.clock.Now(), start, end)...)
+	fields = append(fields, validatePersonalTime(s.clock.Now(), start, end, s.workingHours)...)
 	if len(fields) > 0 {
 		return PersonalTime{}, &PersonalTimeInvalidError{Fields: fields}
 	}

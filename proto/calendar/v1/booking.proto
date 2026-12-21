@@ -54,6 +54,24 @@ service BookingService {
   rpc DeletePersonalTime(DeletePersonalTimeRequest) returns (DeletePersonalTimeResponse) {
     option (google.api.http) = {delete: "/api/admin/personal-time/{id}"};
   }
+
+  // GetWorkingHours возвращает текущие Рабочие часы Владельца: один интервал Пн–Пт по Москве.
+  rpc GetWorkingHours(GetWorkingHoursRequest) returns (GetWorkingHoursResponse) {
+    option (google.api.http) = {
+      get: "/api/admin/working-hours"
+      response_body: "working_hours"
+    };
+  }
+
+  // UpdateWorkingHours заменяет Рабочие часы Владельца; график сразу применяется ко всему
+  // 14-дневному Календарю. Нарушения полей — INVALID_ARGUMENT (validation_failed).
+  rpc UpdateWorkingHours(UpdateWorkingHoursRequest) returns (UpdateWorkingHoursResponse) {
+    option (google.api.http) = {
+      put: "/api/admin/working-hours"
+      body: "*"
+      response_body: "working_hours"
+    };
+  }
 }
 
 message GetCalendarRequest {
@@ -146,9 +164,9 @@ message ListPersonalTimeResponse {
 }
 
 message CreatePersonalTimeRequest {
-  // Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+  // Начало на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением.
   string start = 1;
-  // Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+  // Конец на сетке 30 минут внутри текущих Рабочих часов, RFC 3339 с любым смещением.
   string end = 2;
 }
 
@@ -171,4 +189,30 @@ message PersonalTime {
   string start = 2;
   // Конец, RFC 3339 со смещением +03:00.
   string end = 3;
+}
+
+message GetWorkingHoursRequest {}
+
+message GetWorkingHoursResponse {
+  WorkingHours working_hours = 1;
+}
+
+message UpdateWorkingHoursRequest {
+  // Начало рабочего дня, HH:MM по Москве: не раньше 07:00, на сетке 30 минут.
+  string start = 1;
+  // Конец рабочего дня, HH:MM по Москве: не позже 23:00, на сетке 30 минут,
+  // длительность не меньше 4 часов.
+  string end = 2;
+}
+
+message UpdateWorkingHoursResponse {
+  WorkingHours working_hours = 1;
+}
+
+// WorkingHours — один непрерывный интервал Рабочих часов Пн–Пт по Москве.
+message WorkingHours {
+  // Начало рабочего дня, HH:MM.
+  string start = 1;
+  // Конец рабочего дня, HH:MM.
+  string end = 2;
 }

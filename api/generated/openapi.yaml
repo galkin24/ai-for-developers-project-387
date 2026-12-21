@@ -42,7 +42,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          description: 'Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`'
           content:
             application/json:
               schema:
@@ -90,7 +90,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          description: 'Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`'
           content:
             application/json:
               schema:
@@ -101,6 +101,79 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MeetingTypeUpdate'
+  /api/admin/personal-time:
+    get:
+      operationId: Api_listPersonalTime
+      summary: Список Личного времени
+      description: |-
+        Всё созданное Владельцем Личное время по началу по возрастанию.
+        Личное время — интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalTimeList'
+    post:
+      operationId: Api_createPersonalTime
+      summary: Создание Личного времени
+      description: |-
+        Владелец закрывает для записи Гостей интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве:
+        оба конца на сетке 30 минут 09:00–18:00, минимальная длительность 30 минут, дата входит в 14-дневное окно Календаря,
+        начало строго позже «сейчас». Моменты приходят в RFC 3339 с любым смещением и нормализуются к Москве.
+        Нарушения правил и неизвестные поля в теле — 400 `validation_failed` со всеми нарушениями полей сразу;
+        пересечение с Записью или другим Личным временем — 409 `booking_conflict`.
+      parameters: []
+      responses:
+        '201':
+          description: Личное время создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalTime'
+        '400':
+          description: Нарушены правила полей запроса или в теле есть неизвестные поля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 'Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonalTimeCreate'
+  /api/admin/personal-time/{id}:
+    delete:
+      operationId: Api_deletePersonalTime
+      summary: Удаление Личного времени
+      description: |-
+        Владелец удаляет Личное время по UUID; его Слоты сразу освобождаются, существующие Записи не меняются.
+        Неизвестный UUID — 404 `not_found`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Личное время удалено
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/bookings:
     post:
       operationId: Api_createBooking
@@ -109,7 +182,7 @@ paths:
         Гость записывается на свободный Слот Типа встречи. Проверка Слота и сохранение Записи атомарны:
         из одновременных запросов на пересекающиеся интервалы проходит ровно один.
         Ошибки полей и `start`, который не является Слотом Календаря, — 400 `validation_failed`;
-        неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью — 409 `slot_taken`.
+        неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью или Личным временем — 409 `slot_taken`.
       parameters: []
       responses:
         '201':
@@ -131,7 +204,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: 'Конфликт с существующими данными: `slug_taken` или `slot_taken`'
+          description: 'Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`'
           content:
             application/json:
               schema:
@@ -390,6 +463,7 @@ components:
         - validation_failed
         - not_found
         - slot_taken
+        - booking_conflict
         - slug_taken
         - internal
       description: Машинный код ошибки (ADR-0002)
@@ -542,6 +616,52 @@ components:
           type: string
           description: Короткое описание; отсутствует, если Владелец его не задал
       description: Профиль Владельца, к которому записываются Гости
+    PersonalTime:
+      type: object
+      required:
+        - id
+        - start
+        - end
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Внутренний идентификатор Личного времени
+        start:
+          type: string
+          format: date-time
+          description: Начало, RFC 3339 со смещением +03:00
+        end:
+          type: string
+          format: date-time
+          description: Конец, RFC 3339 со смещением +03:00
+      description: 'Личное время: интервал [start, end), который Владелец закрыл для записи Гостей'
+    PersonalTimeCreate:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+        end:
+          type: string
+          format: date-time
+          description: Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+      description: Новое Личное время. Других полей в теле быть не должно.
+    PersonalTimeList:
+      type: object
+      required:
+        - personalTime
+      properties:
+        personalTime:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonalTime'
+          description: Всё созданное Личное время по началу по возрастанию
+      description: Список Личного времени по началу по возрастанию
     Slot:
       type: object
       required:
@@ -559,7 +679,7 @@ components:
           description: Конец, RFC 3339 со смещением +03:00
         available:
           type: boolean
-          description: false — Слот пересекается с Записью (занят)
+          description: false — Слот пересекается с Записью или Личным временем (занят)
       description: Слот — интервал сетки Календаря [start, end)
 servers:
   - url: http://localhost:8080

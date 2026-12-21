@@ -32,6 +32,28 @@ service BookingService {
   rpc ListUpcomingBookings(ListUpcomingBookingsRequest) returns (ListUpcomingBookingsResponse) {
     option (google.api.http) = {get: "/api/admin/bookings"};
   }
+
+  // ListPersonalTime возвращает всё Личное время Владельца по началу по возрастанию.
+  rpc ListPersonalTime(ListPersonalTimeRequest) returns (ListPersonalTimeResponse) {
+    option (google.api.http) = {get: "/api/admin/personal-time"};
+  }
+
+  // CreatePersonalTime создаёт Личное время; REST отвечает 201.
+  // Нарушения полей — INVALID_ARGUMENT (validation_failed), пересечение с Записью или
+  // другим Личным временем — ALREADY_EXISTS (booking_conflict).
+  rpc CreatePersonalTime(CreatePersonalTimeRequest) returns (CreatePersonalTimeResponse) {
+    option (google.api.http) = {
+      post: "/api/admin/personal-time"
+      body: "*"
+      response_body: "personal_time"
+    };
+  }
+
+  // DeletePersonalTime удаляет Личное время по UUID; REST отвечает 204.
+  // Неизвестный UUID — NOT_FOUND (not_found).
+  rpc DeletePersonalTime(DeletePersonalTimeRequest) returns (DeletePersonalTimeResponse) {
+    option (google.api.http) = {delete: "/api/admin/personal-time/{id}"};
+  }
 }
 
 message GetCalendarRequest {
@@ -62,7 +84,7 @@ message Slot {
   string start = 1;
   // Конец, RFC 3339 со смещением +03:00.
   string end = 2;
-  // false — Слот пересекается с Записью.
+  // false — Слот пересекается с Записью или Личным временем.
   bool available = 3;
 }
 
@@ -115,4 +137,38 @@ message Guest {
   string email = 2;
   // Отсутствует, если Гость не оставил комментарий.
   optional string comment = 3;
+}
+
+message ListPersonalTimeRequest {}
+
+message ListPersonalTimeResponse {
+  repeated PersonalTime personal_time = 1;
+}
+
+message CreatePersonalTimeRequest {
+  // Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+  string start = 1;
+  // Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+  string end = 2;
+}
+
+message CreatePersonalTimeResponse {
+  PersonalTime personal_time = 1;
+}
+
+message DeletePersonalTimeRequest {
+  // UUID Личного времени.
+  string id = 1;
+}
+
+message DeletePersonalTimeResponse {}
+
+// PersonalTime — Личное время: интервал [start, end), который Владелец закрыл для записи Гостей.
+message PersonalTime {
+  // UUID Личного времени.
+  string id = 1;
+  // Начало, RFC 3339 со смещением +03:00.
+  string start = 2;
+  // Конец, RFC 3339 со смещением +03:00.
+  string end = 3;
 }

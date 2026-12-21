@@ -41,7 +41,9 @@ type Slot struct {
 
 // buildCalendar строит Календарь: 14 дней с сегодняшнего по Москве, Рабочие часы 09:00–18:00 Пн–Пт,
 // старты с шагом 30 минут, Слот целиком в Рабочих часах и начинается строго позже now.
-func buildCalendar(now time.Time, duration time.Duration, bookings []Booking) Calendar {
+func buildCalendar(
+	now time.Time, duration time.Duration, bookings []Booking, personalTimes []PersonalTime,
+) Calendar {
 	year, month, day := now.In(Moscow).Date()
 
 	days := make([]Day, 0, windowDays)
@@ -49,13 +51,15 @@ func buildCalendar(now time.Time, duration time.Duration, bookings []Booking) Ca
 		midnight := time.Date(year, month, day+i, 0, 0, 0, 0, Moscow)
 		days = append(days, Day{
 			Date:  midnight.Format(time.DateOnly),
-			Slots: daySlots(midnight, now, duration, bookings),
+			Slots: daySlots(midnight, now, duration, bookings, personalTimes),
 		})
 	}
 	return Calendar{Days: days}
 }
 
-func daySlots(midnight, now time.Time, duration time.Duration, bookings []Booking) []Slot {
+func daySlots(
+	midnight, now time.Time, duration time.Duration, bookings []Booking, personalTimes []PersonalTime,
+) []Slot {
 	slots := []Slot{}
 	if weekday := midnight.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
 		return slots
@@ -67,16 +71,30 @@ func daySlots(midnight, now time.Time, duration time.Duration, bookings []Bookin
 			continue
 		}
 		end := start.Add(duration)
-		slots = append(slots, Slot{Start: start, End: end, Available: !overlapsAny(start, end, bookings)})
+		available := !overlapsBookings(start, end, bookings) && !overlapsPersonalTimes(start, end, personalTimes)
+		slots = append(slots, Slot{Start: start, End: end, Available: available})
 	}
 	return slots
 }
 
-// overlapsAny сообщает, пересекается ли полуоткрытый интервал [start, end) хотя бы с одной Записью.
+// overlaps сообщает, пересекаются ли полуоткрытые интервалы [aStart, aEnd) и [bStart, bEnd).
 // Примыкание (конец одного равен началу другого) пересечением не считается.
-func overlapsAny(start, end time.Time, bookings []Booking) bool {
+func overlaps(aStart, aEnd, bStart, bEnd time.Time) bool {
+	return aStart.Before(bEnd) && bStart.Before(aEnd)
+}
+
+func overlapsBookings(start, end time.Time, bookings []Booking) bool {
 	for _, b := range bookings {
-		if start.Before(b.End) && b.Start.Before(end) {
+		if overlaps(start, end, b.Start, b.End) {
+			return true
+		}
+	}
+	return false
+}
+
+func overlapsPersonalTimes(start, end time.Time, personalTimes []PersonalTime) bool {
+	for _, p := range personalTimes {
+		if overlaps(start, end, p.Start, p.End) {
 			return true
 		}
 	}

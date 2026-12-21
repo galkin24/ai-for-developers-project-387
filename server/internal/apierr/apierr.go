@@ -25,6 +25,7 @@ const (
 	ValidationFailed Code = "validation_failed"
 	NotFoundCode     Code = "not_found"
 	SlotTaken        Code = "slot_taken"
+	BookingConflict  Code = "booking_conflict"
 	SlugTaken        Code = "slug_taken"
 	Internal         Code = "internal"
 )
@@ -41,6 +42,7 @@ var kinds = map[Code]kind{
 	ValidationFailed: {codes.InvalidArgument, http.StatusBadRequest},
 	NotFoundCode:     {codes.NotFound, http.StatusNotFound},
 	SlotTaken:        {codes.AlreadyExists, http.StatusConflict},
+	BookingConflict:  {codes.AlreadyExists, http.StatusConflict},
 	SlugTaken:        {codes.AlreadyExists, http.StatusConflict},
 	Internal:         {codes.Internal, http.StatusInternalServerError},
 }

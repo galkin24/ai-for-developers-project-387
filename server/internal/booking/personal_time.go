@@ -1,0 +1,154 @@
+package booking
+
+import (
+	"errors"
+	"slices"
+	"time"
+	"uuid"
+
+	"github.com/galkin24/ai-for-developers-project-386/server/internal/apierr"
+)
+
+// PersonalTime — Личное время: интервал [Start, End), который Владелец закрыл для записи Гостей.
+type PersonalTime struct {
+	ID    string
+	Start time.Time
+	End   time.Time
+}
+
+var (
+	// ErrPersonalTimeConflict — интервал пересекается с Записью или другим Личным временем.
+	ErrPersonalTimeConflict = errors.New("интервал пересекается с Записью или другим Личным временем")
+	// ErrPersonalTimeNotFound — Личного времени с таким UUID нет.
+	ErrPersonalTimeNotFound = errors.New("личное время не найдено")
+)
+
+// PersonalTimeInvalidError — нарушение правил интервала Личного времени; поля названы как в JSON контракта.
+type PersonalTimeInvalidError struct {
+	Fields []apierr.FieldError
+}
+
+func (e *PersonalTimeInvalidError) Error() string {
+	return "некорректное Личное время"
+}
+
+// Тексты ошибок Личного времени.
+const (
+	msgPersonalTimeFieldsInvalid = "Проверьте поля Личного времени"
+	msgPersonalTimeStartInvalid  = "Начало должно быть моментом в формате RFC 3339"
+	msgPersonalTimeEndInvalid    = "Конец должен быть моментом в формате RFC 3339"
+	msgPersonalTimeOrder         = "Конец должен быть позже начала"
+	msgPersonalTimeTooShort      = "Минимальная длительность Личного времени — 30 минут"
+	msgPersonalTimeStartGrid     = "Начало должно быть на сетке 30 минут с 09:00 до 18:00"
+	msgPersonalTimeEndGrid       = "Конец должен быть на сетке 30 минут с 09:00 до 18:00"
+	msgPersonalTimeSameDay       = "Начало и конец должны быть в одном дне"
+	msgPersonalTimeOutsideWindow = "Дата должна входить в ближайшие 14 дней"
+	msgPersonalTimeWeekend       = "Личное время можно ставить только в рабочий день (Пн–Пт)"
+	msgPersonalTimePast          = "Начало должно быть позже текущего времени"
+	msgPersonalTimeConflict      = "Это время пересекается с существующей Записью или другим Личным временем"
+	msgPersonalTimeNotFound      = "Личное время не найдено"
+)
+
+// validatePersonalTime проверяет правила интервала Личного времени относительного момента now.
+// Возвращает не больше одной ошибки на поле start и end; все нарушения — сразу.
+func validatePersonalTime(now, start, end time.Time) []apierr.FieldError {
+	var fields []apierr.FieldError
+	set := func(field, message string) {
+		if slices.ContainsFunc(fields, func(f apierr.FieldError) bool { return f.Field == field }) {
+			return
+		}
+		fields = append(fields, apierr.FieldError{Field: field, Message: message})
+	}
+
+	s := start.In(Moscow)
+	e := end.In(Moscow)
+	nowMsk := now.In(Moscow)
+	today := nowMsk.Format(time.DateOnly)
+	lastDay := nowMsk.AddDate(0, 0, windowDays-1).Format(time.DateOnly)
+
+	if !start.Before(end) {
+		set("end", msgPersonalTimeOrder)
+	} else if end.Sub(start) < startStep {
+		set("end", msgPersonalTimeTooShort)
+	}
+	if !onGrid(s) {
+		set("start", msgPersonalTimeStartGrid)
+	}
+	if !onGrid(e) {
+		set("end", msgPersonalTimeEndGrid)
+	}
+	if s.Format(time.DateOnly) != e.Format(time.DateOnly) {
+		set("end", msgPersonalTimeSameDay)
+	}
+	if d := s.Format(time.DateOnly); d < today || d > lastDay {
+		set("start", msgPersonalTimeOutsideWindow)
+	}
+	if d := e.Format(time.DateOnly); d < today || d > lastDay {
+		set("end", msgPersonalTimeOutsideWindow)
+	}
+	if weekday := s.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
+		set("start", msgPersonalTimeWeekend)
+	}
+	if weekday := e.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
+		set("end", msgPersonalTimeWeekend)
+	}
+	if !start.After(now) {
+		set("start", msgPersonalTimePast)
+	}
+	return fields
+}
+
+// onGrid — момент лежит на 30-минутной сетке между 09:00 и 18:00 включительно.
+func onGrid(t time.Time) bool {
+	if t.Second() != 0 || t.Nanosecond() != 0 || t.Minute()%30 != 0 {
+		return false
+	}
+	minutes := t.Hour()*60 + t.Minute()
+	return minutes >= int(workStart/time.Minute) && minutes <= int(workEnd/time.Minute)
+}
+
+// CreatePersonalTime проверяет и сохраняет Личное время. Валидация, проверка пересечений
+// с Записями и другим Личным временем и вставка идут под одной блокировкой: из одновременных
+// Записи и Личного времени на пересекающееся время проходит ровно один.
+func (s *Store) CreatePersonalTime(start, end time.Time) (PersonalTime, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if fields := validatePersonalTime(s.clock.Now(), start, end); len(fields) > 0 {
+		return PersonalTime{}, &PersonalTimeInvalidError{Fields: fields}
+	}
+	if overlapsBookings(start, end, s.bookings) || overlapsPersonalTimes(start, end, s.personalTimes) {
+		return PersonalTime{}, ErrPersonalTimeConflict
+	}
+
+	pt := PersonalTime{
+		ID:    uuid.NewV4().String(),
+		Start: start.In(Moscow),
+		End:   end.In(Moscow),
+	}
+	s.personalTimes = append(s.personalTimes, pt)
+	return pt, nil
+}
+
+// ListPersonalTime возвращает всё Личное время по началу по возрастанию.
+func (s *Store) ListPersonalTime() []PersonalTime {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	list := slices.Clone(s.personalTimes)
+	slices.SortFunc(list, func(a, b PersonalTime) int { return a.Start.Compare(b.Start) })
+	return list
+}
+
+// DeletePersonalTime удаляет Личное время по UUID; его Слоты сразу освобождаются.
+func (s *Store) DeletePersonalTime(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	i := slices.IndexFunc(s.personalTimes, func(p PersonalTime) bool { return p.ID == id })
+	if i < 0 {
+		return ErrPersonalTimeNotFound
+	}
+	s.personalTimes = slices.Delete(s.personalTimes, i, i+1)
+	return nil
+}

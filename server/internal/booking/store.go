@@ -36,8 +36,9 @@ type Guest struct {
 type Store struct {
 	clock clock.Clock
 
-	mu       sync.Mutex
-	bookings []Booking
+	mu            sync.Mutex
+	bookings      []Booking
+	personalTimes []PersonalTime
 }
 
 // NewStore создаёт пустое Бронирование: начальных Записей нет.
@@ -55,15 +56,17 @@ func (s *Store) Calendar(mt catalog.MeetingType) Calendar {
 
 // calendarLocked строит Календарь; вызывающий держит s.mu.
 func (s *Store) calendarLocked(mt catalog.MeetingType) Calendar {
-	return buildCalendar(s.clock.Now(), time.Duration(mt.DurationMinutes)*time.Minute, s.bookings)
+	return buildCalendar(
+		s.clock.Now(), time.Duration(mt.DurationMinutes)*time.Minute, s.bookings, s.personalTimes,
+	)
 }
 
 var (
 	// ErrNotSlot — начало не совпадает ни с одним Слотом Календаря: вне сетки, выходной,
 	// вне Рабочих часов, вне окна или уже прошло.
 	ErrNotSlot = errors.New("начало не является Слотом Календаря")
-	// ErrSlotTaken — интервал пересекается с Записью (любого Типа встречи).
-	ErrSlotTaken = errors.New("интервал пересекается с Записью")
+	// ErrSlotTaken — интервал пересекается с Записью (любого Типа встречи) или Личным временем.
+	ErrSlotTaken = errors.New("интервал пересекается с Записью или Личным временем")
 )
 
 // Create создаёт Запись Гостя на Слот Типа встречи mt, который начинается в start.

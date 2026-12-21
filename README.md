@@ -199,6 +199,30 @@ curl http://localhost:8080/api/admin/bookings
 
 Ошибки API приходят в одном формате `{code, message, fields?}` (ADR-0002): `code` — машинный код (`not_found`, `validation_failed`, …), `message` — текст по-русски, `fields` — ошибки отдельных полей.
 
+## Агент в GitHub Actions
+
+Агент [OpenCode](https://opencode.ai/) работает в GitHub Actions и получает задачи из комментариев.
+
+| Воркфлоу | Событие | Что делает | Где смотреть результат |
+| --- | --- | --- | --- |
+| `.github/workflows/opencode.yml` | Комментарий с `/oc` или `/opencode` в issue, pull request или строке diff (`issue_comment`, `pull_request_review_comment`, только `types: [created]`) | Выполняет задачу из комментария: отвечает в обсуждении, запускает скиллы (`to-spec`, `to-tickets`, `implement-spec`), правит ветку PR или открывает новый PR | Ответ — комментарием в том же issue или PR, прогон — во вкладке [Actions → opencode](https://github.com/galkin24/ai-for-developers-project-387/actions/workflows/opencode.yml) |
+
+**Команды вызова:** `/oc <задача>` и `/opencode <задача>`, в начале комментария или после пробела. Например: `/oc explain this issue`, `/oc запусти скилл to-spec по обсуждению этого issue`.
+
+**Модель:** `opencode/deepseek-v4.1-flash`. CLI — `@opencode/cli@2.5.1` (версия закреплена), запуск — `opencode run --standalone --auto --archived`.
+
+**Кто может вызвать.** Только владелец репозитория (`github.event.comment.user.login == github.repository_owner`). Комментарии ботов, в том числе ответы самого агента, и других людей завершают задание до шага с секретами. Комментарии к строкам diff PR из форков пропускаются; `pull_request_target` не используется.
+
+**Скиллы.** Набор первого проекта лежит в `.claude/skills` с версиями из `skills-lock.json`. Воркфлоу копирует его в `~/.agents/skills` на раннере, поэтому в CI работают те же версии скиллов, что и локально, а не свежий `skills@latest`. Настройки трекера агент читает из `docs/agents/` и `AGENTS.md`.
+
+**Токены и права.** Задание получает `contents: read`, `issues: write`, `pull-requests: write`.
+
+- `OPENCODE_API_KEY` — ключ модели из [opencode.ai/console](https://opencode.ai/console) (пространство Hexlet Students).
+- `GITHUB_TOKEN` — комментарии и issue (в том числе тикеты от `to-spec`/`to-tickets`). События от него не запускают воркфлоу, поэтому ответ агента не вызывает агента снова.
+- `AGENT_GITHUB_TOKEN` — fine-grained PAT только на этот репозиторий с правами Contents и Pull requests (Read and write). Им идут `git push` и `gh pr create`, поэтому на PR агента запускается CI. Прав на Actions и Workflows у него нет.
+
+**Ограничения.** `opencode.json` запрещает файловым инструментам агента выходить за репозиторий (`external_directory: deny`), кроме `~/.agents/skills/*`; оболочку агента это правило не ограничивает. Вопросы агента запрещены через `OPENCODE_CONFIG_CONTENT`, на раннере отвечать некому. Тайм-аут задания 12 минут, самого агента 10 минут; `concurrency` пускает один прогон на issue или PR. Остановить прогон — `Cancel workflow`, отключить агента — `Disable workflow` на странице воркфлоу.
+
 ## Проверки
 
 ```bash

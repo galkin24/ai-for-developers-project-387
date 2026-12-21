@@ -203,6 +203,28 @@ func TestPersonalTimeReportsAllFields(t *testing.T) {
 	}
 }
 
+// TestPersonalTimeReportsStartFormatAndEndRuleErrors — при нечитаемом start нарушения end
+// всё равно возвращаются в том же ответе (спецификация #6: все нарушения полей сразу).
+func TestPersonalTimeReportsStartFormatAndEndRuleErrors(t *testing.T) {
+	api := apitest.Start(t, apitest.Options{MeetingTypes: testMeetingTypes})
+
+	apiErr := postPersonalTime(t, api, "not-a-date", "2026-12-26T10:00:00+03:00").
+		RequireError(http.StatusBadRequest, "validation_failed")
+	fields := make([]string, 0, len(apiErr.Fields))
+	for _, f := range apiErr.Fields {
+		fields = append(fields, f.Field)
+		if f.Message == "" {
+			t.Errorf("поле %s без текста ошибки", f.Field)
+		}
+	}
+	if !slices.Contains(fields, "start") || !slices.Contains(fields, "end") {
+		t.Fatalf("fields = %v, want ошибки по обоим полям start и end", fields)
+	}
+	if list := listPersonalTime(t, api); len(list) != 0 {
+		t.Fatalf("некорректное Личное время сохранилось: %+v", list)
+	}
+}
+
 func TestPersonalTimeUnknownAndMalformedBody(t *testing.T) {
 	api := apitest.Start(t, apitest.Options{MeetingTypes: testMeetingTypes})
 

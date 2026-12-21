@@ -22,6 +22,9 @@ const (
 	BookingService_GetCalendar_FullMethodName          = "/calendar.v1.BookingService/GetCalendar"
 	BookingService_CreateBooking_FullMethodName        = "/calendar.v1.BookingService/CreateBooking"
 	BookingService_ListUpcomingBookings_FullMethodName = "/calendar.v1.BookingService/ListUpcomingBookings"
+	BookingService_ListPersonalTime_FullMethodName     = "/calendar.v1.BookingService/ListPersonalTime"
+	BookingService_CreatePersonalTime_FullMethodName   = "/calendar.v1.BookingService/CreatePersonalTime"
+	BookingService_DeletePersonalTime_FullMethodName   = "/calendar.v1.BookingService/DeletePersonalTime"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -39,6 +42,15 @@ type BookingServiceClient interface {
 	// ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
 	// с концом позже «сейчас», по началу по возрастанию.
 	ListUpcomingBookings(ctx context.Context, in *ListUpcomingBookingsRequest, opts ...grpc.CallOption) (*ListUpcomingBookingsResponse, error)
+	// ListPersonalTime возвращает всё Личное время Владельца по началу по возрастанию.
+	ListPersonalTime(ctx context.Context, in *ListPersonalTimeRequest, opts ...grpc.CallOption) (*ListPersonalTimeResponse, error)
+	// CreatePersonalTime создаёт Личное время; REST отвечает 201.
+	// Нарушения полей — INVALID_ARGUMENT (validation_failed), пересечение с Записью или
+	// другим Личным временем — ALREADY_EXISTS (booking_conflict).
+	CreatePersonalTime(ctx context.Context, in *CreatePersonalTimeRequest, opts ...grpc.CallOption) (*CreatePersonalTimeResponse, error)
+	// DeletePersonalTime удаляет Личное время по UUID; REST отвечает 204.
+	// Неизвестный UUID — NOT_FOUND (not_found).
+	DeletePersonalTime(ctx context.Context, in *DeletePersonalTimeRequest, opts ...grpc.CallOption) (*DeletePersonalTimeResponse, error)
 }
 
 type bookingServiceClient struct {
@@ -79,6 +91,36 @@ func (c *bookingServiceClient) ListUpcomingBookings(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *bookingServiceClient) ListPersonalTime(ctx context.Context, in *ListPersonalTimeRequest, opts ...grpc.CallOption) (*ListPersonalTimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPersonalTimeResponse)
+	err := c.cc.Invoke(ctx, BookingService_ListPersonalTime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) CreatePersonalTime(ctx context.Context, in *CreatePersonalTimeRequest, opts ...grpc.CallOption) (*CreatePersonalTimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreatePersonalTimeResponse)
+	err := c.cc.Invoke(ctx, BookingService_CreatePersonalTime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) DeletePersonalTime(ctx context.Context, in *DeletePersonalTimeRequest, opts ...grpc.CallOption) (*DeletePersonalTimeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeletePersonalTimeResponse)
+	err := c.cc.Invoke(ctx, BookingService_DeletePersonalTime_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
@@ -94,6 +136,15 @@ type BookingServiceServer interface {
 	// ListUpcomingBookings возвращает Предстоящие встречи Владельца: Записи по всем Типам встреч
 	// с концом позже «сейчас», по началу по возрастанию.
 	ListUpcomingBookings(context.Context, *ListUpcomingBookingsRequest) (*ListUpcomingBookingsResponse, error)
+	// ListPersonalTime возвращает всё Личное время Владельца по началу по возрастанию.
+	ListPersonalTime(context.Context, *ListPersonalTimeRequest) (*ListPersonalTimeResponse, error)
+	// CreatePersonalTime создаёт Личное время; REST отвечает 201.
+	// Нарушения полей — INVALID_ARGUMENT (validation_failed), пересечение с Записью или
+	// другим Личным временем — ALREADY_EXISTS (booking_conflict).
+	CreatePersonalTime(context.Context, *CreatePersonalTimeRequest) (*CreatePersonalTimeResponse, error)
+	// DeletePersonalTime удаляет Личное время по UUID; REST отвечает 204.
+	// Неизвестный UUID — NOT_FOUND (not_found).
+	DeletePersonalTime(context.Context, *DeletePersonalTimeRequest) (*DeletePersonalTimeResponse, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -112,6 +163,15 @@ func (UnimplementedBookingServiceServer) CreateBooking(context.Context, *CreateB
 }
 func (UnimplementedBookingServiceServer) ListUpcomingBookings(context.Context, *ListUpcomingBookingsRequest) (*ListUpcomingBookingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUpcomingBookings not implemented")
+}
+func (UnimplementedBookingServiceServer) ListPersonalTime(context.Context, *ListPersonalTimeRequest) (*ListPersonalTimeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPersonalTime not implemented")
+}
+func (UnimplementedBookingServiceServer) CreatePersonalTime(context.Context, *CreatePersonalTimeRequest) (*CreatePersonalTimeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreatePersonalTime not implemented")
+}
+func (UnimplementedBookingServiceServer) DeletePersonalTime(context.Context, *DeletePersonalTimeRequest) (*DeletePersonalTimeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeletePersonalTime not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -188,6 +248,60 @@ func _BookingService_ListUpcomingBookings_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_ListPersonalTime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPersonalTimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ListPersonalTime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ListPersonalTime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ListPersonalTime(ctx, req.(*ListPersonalTimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_CreatePersonalTime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatePersonalTimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).CreatePersonalTime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_CreatePersonalTime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).CreatePersonalTime(ctx, req.(*CreatePersonalTimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_DeletePersonalTime_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeletePersonalTimeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).DeletePersonalTime(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_DeletePersonalTime_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).DeletePersonalTime(ctx, req.(*DeletePersonalTimeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -206,6 +320,18 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListUpcomingBookings",
 			Handler:    _BookingService_ListUpcomingBookings_Handler,
+		},
+		{
+			MethodName: "ListPersonalTime",
+			Handler:    _BookingService_ListPersonalTime_Handler,
+		},
+		{
+			MethodName: "CreatePersonalTime",
+			Handler:    _BookingService_CreatePersonalTime_Handler,
+		},
+		{
+			MethodName: "DeletePersonalTime",
+			Handler:    _BookingService_DeletePersonalTime_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

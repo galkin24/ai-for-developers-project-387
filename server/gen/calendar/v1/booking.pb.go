@@ -225,7 +225,7 @@ type Slot struct {
 	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
 	// Конец, RFC 3339 со смещением +03:00.
 	End string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
-	// false — Слот пересекается с Записью.
+	// false — Слот пересекается с Записью или Личным временем.
 	Available     bool `protobuf:"varint,3,opt,name=available,proto3" json:"available,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -705,6 +705,329 @@ func (x *Guest) GetComment() string {
 	return ""
 }
 
+type ListPersonalTimeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPersonalTimeRequest) Reset() {
+	*x = ListPersonalTimeRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPersonalTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPersonalTimeRequest) ProtoMessage() {}
+
+func (x *ListPersonalTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPersonalTimeRequest.ProtoReflect.Descriptor instead.
+func (*ListPersonalTimeRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{12}
+}
+
+type ListPersonalTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PersonalTime  []*PersonalTime        `protobuf:"bytes,1,rep,name=personal_time,json=personalTime,proto3" json:"personal_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPersonalTimeResponse) Reset() {
+	*x = ListPersonalTimeResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPersonalTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPersonalTimeResponse) ProtoMessage() {}
+
+func (x *ListPersonalTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPersonalTimeResponse.ProtoReflect.Descriptor instead.
+func (*ListPersonalTimeResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListPersonalTimeResponse) GetPersonalTime() []*PersonalTime {
+	if x != nil {
+		return x.PersonalTime
+	}
+	return nil
+}
+
+type CreatePersonalTimeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+	Start string `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	// Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением.
+	End           string `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePersonalTimeRequest) Reset() {
+	*x = CreatePersonalTimeRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePersonalTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePersonalTimeRequest) ProtoMessage() {}
+
+func (x *CreatePersonalTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePersonalTimeRequest.ProtoReflect.Descriptor instead.
+func (*CreatePersonalTimeRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreatePersonalTimeRequest) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *CreatePersonalTimeRequest) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+type CreatePersonalTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PersonalTime  *PersonalTime          `protobuf:"bytes,1,opt,name=personal_time,json=personalTime,proto3" json:"personal_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePersonalTimeResponse) Reset() {
+	*x = CreatePersonalTimeResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePersonalTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePersonalTimeResponse) ProtoMessage() {}
+
+func (x *CreatePersonalTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePersonalTimeResponse.ProtoReflect.Descriptor instead.
+func (*CreatePersonalTimeResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CreatePersonalTimeResponse) GetPersonalTime() *PersonalTime {
+	if x != nil {
+		return x.PersonalTime
+	}
+	return nil
+}
+
+type DeletePersonalTimeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID Личного времени.
+	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeletePersonalTimeRequest) Reset() {
+	*x = DeletePersonalTimeRequest{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeletePersonalTimeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeletePersonalTimeRequest) ProtoMessage() {}
+
+func (x *DeletePersonalTimeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeletePersonalTimeRequest.ProtoReflect.Descriptor instead.
+func (*DeletePersonalTimeRequest) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DeletePersonalTimeRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeletePersonalTimeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeletePersonalTimeResponse) Reset() {
+	*x = DeletePersonalTimeResponse{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeletePersonalTimeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeletePersonalTimeResponse) ProtoMessage() {}
+
+func (x *DeletePersonalTimeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeletePersonalTimeResponse.ProtoReflect.Descriptor instead.
+func (*DeletePersonalTimeResponse) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{17}
+}
+
+// PersonalTime — Личное время: интервал [start, end), который Владелец закрыл для записи Гостей.
+type PersonalTime struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID Личного времени.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Начало, RFC 3339 со смещением +03:00.
+	Start string `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	// Конец, RFC 3339 со смещением +03:00.
+	End           string `protobuf:"bytes,3,opt,name=end,proto3" json:"end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PersonalTime) Reset() {
+	*x = PersonalTime{}
+	mi := &file_calendar_v1_booking_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PersonalTime) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PersonalTime) ProtoMessage() {}
+
+func (x *PersonalTime) ProtoReflect() protoreflect.Message {
+	mi := &file_calendar_v1_booking_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PersonalTime.ProtoReflect.Descriptor instead.
+func (*PersonalTime) Descriptor() ([]byte, []int) {
+	return file_calendar_v1_booking_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *PersonalTime) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PersonalTime) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *PersonalTime) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
 var File_calendar_v1_booking_proto protoreflect.FileDescriptor
 
 const file_calendar_v1_booking_proto_rawDesc = "" +
@@ -755,11 +1078,29 @@ const file_calendar_v1_booking_proto_rawDesc = "" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1d\n" +
 	"\acomment\x18\x03 \x01(\tH\x00R\acomment\x88\x01\x01B\n" +
 	"\n" +
-	"\b_comment2\x9c\x03\n" +
+	"\b_comment\"\x19\n" +
+	"\x17ListPersonalTimeRequest\"Z\n" +
+	"\x18ListPersonalTimeResponse\x12>\n" +
+	"\rpersonal_time\x18\x01 \x03(\v2\x19.calendar.v1.PersonalTimeR\fpersonalTime\"C\n" +
+	"\x19CreatePersonalTimeRequest\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end\"\\\n" +
+	"\x1aCreatePersonalTimeResponse\x12>\n" +
+	"\rpersonal_time\x18\x01 \x01(\v2\x19.calendar.v1.PersonalTimeR\fpersonalTime\"+\n" +
+	"\x19DeletePersonalTimeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x1c\n" +
+	"\x1aDeletePersonalTimeResponse\"F\n" +
+	"\fPersonalTime\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05start\x18\x02 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x03 \x01(\tR\x03end2\xcb\x06\n" +
 	"\x0eBookingService\x12\x83\x01\n" +
 	"\vGetCalendar\x12\x1f.calendar.v1.GetCalendarRequest\x1a .calendar.v1.GetCalendarResponse\"1\x82\xd3\xe4\x93\x02+b\bcalendar\x12\x1f/api/meeting-types/{slug}/slots\x12y\n" +
 	"\rCreateBooking\x12!.calendar.v1.CreateBookingRequest\x1a\".calendar.v1.CreateBookingResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*b\abooking\"\r/api/bookings\x12\x88\x01\n" +
-	"\x14ListUpcomingBookings\x12(.calendar.v1.ListUpcomingBookingsRequest\x1a).calendar.v1.ListUpcomingBookingsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/admin/bookingsBUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
+	"\x14ListUpcomingBookings\x12(.calendar.v1.ListUpcomingBookingsRequest\x1a).calendar.v1.ListUpcomingBookingsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/admin/bookings\x12\x81\x01\n" +
+	"\x10ListPersonalTime\x12$.calendar.v1.ListPersonalTimeRequest\x1a%.calendar.v1.ListPersonalTimeResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/api/admin/personal-time\x12\x99\x01\n" +
+	"\x12CreatePersonalTime\x12&.calendar.v1.CreatePersonalTimeRequest\x1a'.calendar.v1.CreatePersonalTimeResponse\"2\x82\xd3\xe4\x93\x02,:\x01*b\rpersonal_time\"\x18/api/admin/personal-time\x12\x8c\x01\n" +
+	"\x12DeletePersonalTime\x12&.calendar.v1.DeletePersonalTimeRequest\x1a'.calendar.v1.DeletePersonalTimeResponse\"%\x82\xd3\xe4\x93\x02\x1f*\x1d/api/admin/personal-time/{id}BUZSgithub.com/galkin24/ai-for-developers-project-386/server/gen/calendar/v1;calendarv1b\x06proto3"
 
 var (
 	file_calendar_v1_booking_proto_rawDescOnce sync.Once
@@ -773,7 +1114,7 @@ func file_calendar_v1_booking_proto_rawDescGZIP() []byte {
 	return file_calendar_v1_booking_proto_rawDescData
 }
 
-var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_calendar_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_calendar_v1_booking_proto_goTypes = []any{
 	(*GetCalendarRequest)(nil),           // 0: calendar.v1.GetCalendarRequest
 	(*GetCalendarResponse)(nil),          // 1: calendar.v1.GetCalendarResponse
@@ -787,6 +1128,13 @@ var file_calendar_v1_booking_proto_goTypes = []any{
 	(*Booking)(nil),                      // 9: calendar.v1.Booking
 	(*BookingMeetingType)(nil),           // 10: calendar.v1.BookingMeetingType
 	(*Guest)(nil),                        // 11: calendar.v1.Guest
+	(*ListPersonalTimeRequest)(nil),      // 12: calendar.v1.ListPersonalTimeRequest
+	(*ListPersonalTimeResponse)(nil),     // 13: calendar.v1.ListPersonalTimeResponse
+	(*CreatePersonalTimeRequest)(nil),    // 14: calendar.v1.CreatePersonalTimeRequest
+	(*CreatePersonalTimeResponse)(nil),   // 15: calendar.v1.CreatePersonalTimeResponse
+	(*DeletePersonalTimeRequest)(nil),    // 16: calendar.v1.DeletePersonalTimeRequest
+	(*DeletePersonalTimeResponse)(nil),   // 17: calendar.v1.DeletePersonalTimeResponse
+	(*PersonalTime)(nil),                 // 18: calendar.v1.PersonalTime
 }
 var file_calendar_v1_booking_proto_depIdxs = []int32{
 	2,  // 0: calendar.v1.GetCalendarResponse.calendar:type_name -> calendar.v1.Calendar
@@ -796,17 +1144,25 @@ var file_calendar_v1_booking_proto_depIdxs = []int32{
 	9,  // 4: calendar.v1.ListUpcomingBookingsResponse.bookings:type_name -> calendar.v1.Booking
 	10, // 5: calendar.v1.Booking.meeting_type:type_name -> calendar.v1.BookingMeetingType
 	11, // 6: calendar.v1.Booking.guest:type_name -> calendar.v1.Guest
-	0,  // 7: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
-	5,  // 8: calendar.v1.BookingService.CreateBooking:input_type -> calendar.v1.CreateBookingRequest
-	7,  // 9: calendar.v1.BookingService.ListUpcomingBookings:input_type -> calendar.v1.ListUpcomingBookingsRequest
-	1,  // 10: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
-	6,  // 11: calendar.v1.BookingService.CreateBooking:output_type -> calendar.v1.CreateBookingResponse
-	8,  // 12: calendar.v1.BookingService.ListUpcomingBookings:output_type -> calendar.v1.ListUpcomingBookingsResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	18, // 7: calendar.v1.ListPersonalTimeResponse.personal_time:type_name -> calendar.v1.PersonalTime
+	18, // 8: calendar.v1.CreatePersonalTimeResponse.personal_time:type_name -> calendar.v1.PersonalTime
+	0,  // 9: calendar.v1.BookingService.GetCalendar:input_type -> calendar.v1.GetCalendarRequest
+	5,  // 10: calendar.v1.BookingService.CreateBooking:input_type -> calendar.v1.CreateBookingRequest
+	7,  // 11: calendar.v1.BookingService.ListUpcomingBookings:input_type -> calendar.v1.ListUpcomingBookingsRequest
+	12, // 12: calendar.v1.BookingService.ListPersonalTime:input_type -> calendar.v1.ListPersonalTimeRequest
+	14, // 13: calendar.v1.BookingService.CreatePersonalTime:input_type -> calendar.v1.CreatePersonalTimeRequest
+	16, // 14: calendar.v1.BookingService.DeletePersonalTime:input_type -> calendar.v1.DeletePersonalTimeRequest
+	1,  // 15: calendar.v1.BookingService.GetCalendar:output_type -> calendar.v1.GetCalendarResponse
+	6,  // 16: calendar.v1.BookingService.CreateBooking:output_type -> calendar.v1.CreateBookingResponse
+	8,  // 17: calendar.v1.BookingService.ListUpcomingBookings:output_type -> calendar.v1.ListUpcomingBookingsResponse
+	13, // 18: calendar.v1.BookingService.ListPersonalTime:output_type -> calendar.v1.ListPersonalTimeResponse
+	15, // 19: calendar.v1.BookingService.CreatePersonalTime:output_type -> calendar.v1.CreatePersonalTimeResponse
+	17, // 20: calendar.v1.BookingService.DeletePersonalTime:output_type -> calendar.v1.DeletePersonalTimeResponse
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_calendar_v1_booking_proto_init() }
@@ -822,7 +1178,7 @@ func file_calendar_v1_booking_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_calendar_v1_booking_proto_rawDesc), len(file_calendar_v1_booking_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

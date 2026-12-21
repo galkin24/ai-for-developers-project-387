@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses, ApiUpdateMeetingTypeData, ApiUpdateMeetingTypeErrors, ApiUpdateMeetingTypeResponses } from './types.gen';
+import type { ApiCreateBookingData, ApiCreateBookingErrors, ApiCreateBookingResponses, ApiCreateMeetingTypeData, ApiCreateMeetingTypeErrors, ApiCreateMeetingTypeResponses, ApiCreatePersonalTimeData, ApiCreatePersonalTimeErrors, ApiCreatePersonalTimeResponses, ApiDeletePersonalTimeData, ApiDeletePersonalTimeErrors, ApiDeletePersonalTimeResponses, ApiGetCalendarData, ApiGetCalendarErrors, ApiGetCalendarResponses, ApiGetHealthData, ApiGetHealthResponses, ApiGetMeetingTypeData, ApiGetMeetingTypeErrors, ApiGetMeetingTypeResponses, ApiGetOwnerData, ApiGetOwnerResponses, ApiListMeetingTypesData, ApiListMeetingTypesResponses, ApiListPersonalTimeData, ApiListPersonalTimeResponses, ApiListUpcomingBookingsData, ApiListUpcomingBookingsResponses, ApiUpdateMeetingTypeData, ApiUpdateMeetingTypeErrors, ApiUpdateMeetingTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -60,12 +60,46 @@ export const apiUpdateMeetingType = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
+ * Список Личного времени
+ *
+ * Всё созданное Владельцем Личное время по началу по возрастанию.
+ * Личное время — интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве.
+ */
+export const apiListPersonalTime = <ThrowOnError extends boolean = false>(options?: Options<ApiListPersonalTimeData, ThrowOnError>): RequestResult<ApiListPersonalTimeResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ApiListPersonalTimeResponses, unknown, ThrowOnError>({ url: '/api/admin/personal-time', ...options });
+
+/**
+ * Создание Личного времени
+ *
+ * Владелец закрывает для записи Гостей интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве:
+ * оба конца на сетке 30 минут 09:00–18:00, минимальная длительность 30 минут, дата входит в 14-дневное окно Календаря,
+ * начало строго позже «сейчас». Моменты приходят в RFC 3339 с любым смещением и нормализуются к Москве.
+ * Нарушения правил и неизвестные поля в теле — 400 `validation_failed` со всеми нарушениями полей сразу;
+ * пересечение с Записью или другим Личным временем — 409 `booking_conflict`.
+ */
+export const apiCreatePersonalTime = <ThrowOnError extends boolean = false>(options: Options<ApiCreatePersonalTimeData, ThrowOnError>): RequestResult<ApiCreatePersonalTimeResponses, ApiCreatePersonalTimeErrors, ThrowOnError> => (options.client ?? client).post<ApiCreatePersonalTimeResponses, ApiCreatePersonalTimeErrors, ThrowOnError>({
+    url: '/api/admin/personal-time',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Удаление Личного времени
+ *
+ * Владелец удаляет Личное время по UUID; его Слоты сразу освобождаются, существующие Записи не меняются.
+ * Неизвестный UUID — 404 `not_found`.
+ */
+export const apiDeletePersonalTime = <ThrowOnError extends boolean = false>(options: Options<ApiDeletePersonalTimeData, ThrowOnError>): RequestResult<ApiDeletePersonalTimeResponses, ApiDeletePersonalTimeErrors, ThrowOnError> => (options.client ?? client).delete<ApiDeletePersonalTimeResponses, ApiDeletePersonalTimeErrors, ThrowOnError>({ url: '/api/admin/personal-time/{id}', ...options });
+
+/**
  * Запись на Слот
  *
  * Гость записывается на свободный Слот Типа встречи. Проверка Слота и сохранение Записи атомарны:
  * из одновременных запросов на пересекающиеся интервалы проходит ровно один.
  * Ошибки полей и `start`, который не является Слотом Календаря, — 400 `validation_failed`;
- * неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью — 409 `slot_taken`.
+ * неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью или Личным временем — 409 `slot_taken`.
  */
 export const apiCreateBooking = <ThrowOnError extends boolean = false>(options: Options<ApiCreateBookingData, ThrowOnError>): RequestResult<ApiCreateBookingResponses, ApiCreateBookingErrors, ThrowOnError> => (options.client ?? client).post<ApiCreateBookingResponses, ApiCreateBookingErrors, ThrowOnError>({
     url: '/api/bookings',

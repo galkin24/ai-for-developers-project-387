@@ -2,7 +2,12 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory } from "vue-router";
 
-import { apiGetOwner, apiListMeetingTypes, apiListUpcomingBookings } from "@/api/generated";
+import {
+  apiGetOwner,
+  apiListMeetingTypes,
+  apiListPersonalTime,
+  apiListUpcomingBookings,
+} from "@/api/generated";
 
 import App from "../../App.vue";
 import { createAppRouter } from "../../router";
@@ -11,6 +16,7 @@ vi.mock("@/api/generated", () => ({
   apiGetMeetingType: vi.fn(),
   apiGetOwner: vi.fn(),
   apiListMeetingTypes: vi.fn(),
+  apiListPersonalTime: vi.fn(),
   apiListUpcomingBookings: vi.fn(),
 }));
 
@@ -38,6 +44,10 @@ beforeEach(() => {
     data: { name: "Анна Смирнова" },
     error: undefined,
   } as OwnerResult);
+  vi.mocked(apiListPersonalTime).mockResolvedValue({
+    data: { personalTime: [] },
+    error: undefined,
+  } as Awaited<ReturnType<typeof apiListPersonalTime>>);
 });
 
 describe("Вход в раздел Владельца", () => {
@@ -72,6 +82,7 @@ describe("Вкладки раздела Владельца", () => {
     expect(tabs(wrapper).map((tab) => [tab.text(), tab.attributes("href")])).toEqual([
       ["Предстоящие встречи", "/admin"],
       ["Типы встреч", "/admin/meeting-types"],
+      ["Личное время", "/admin/personal-time"],
     ]);
     expect(activeTab(wrapper)).toEqual(["Предстоящие встречи"]);
     expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(true);
@@ -83,6 +94,14 @@ describe("Вкладки раздела Владельца", () => {
 
     expect(activeTab(wrapper)).toEqual(["Типы встреч"]);
     expect(wrapper.find('[data-testid="meeting-types-page"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(false);
+  });
+
+  it("/admin/personal-time открывается напрямую с активной вкладкой «Личное время»", async () => {
+    const { wrapper } = await mountAt("/admin/personal-time");
+
+    expect(activeTab(wrapper)).toEqual(["Личное время"]);
+    expect(wrapper.find('[data-testid="personal-time-page"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="upcoming-meetings-page"]').exists()).toBe(false);
   });
 

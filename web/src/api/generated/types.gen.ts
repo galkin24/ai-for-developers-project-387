@@ -156,7 +156,7 @@ export type Error = {
 /**
  * Машинный код ошибки (ADR-0002)
  */
-export type ErrorCode = 'validation_failed' | 'not_found' | 'slot_taken' | 'slug_taken' | 'internal';
+export type ErrorCode = 'validation_failed' | 'not_found' | 'slot_taken' | 'booking_conflict' | 'slug_taken' | 'internal';
 
 /**
  * Нарушение правила одного поля запроса
@@ -296,6 +296,48 @@ export type Owner = {
 };
 
 /**
+ * Личное время: интервал [start, end), который Владелец закрыл для записи Гостей
+ */
+export type PersonalTime = {
+    /**
+     * Внутренний идентификатор Личного времени
+     */
+    id: string;
+    /**
+     * Начало, RFC 3339 со смещением +03:00
+     */
+    start: string;
+    /**
+     * Конец, RFC 3339 со смещением +03:00
+     */
+    end: string;
+};
+
+/**
+ * Новое Личное время. Других полей в теле быть не должно.
+ */
+export type PersonalTimeCreate = {
+    /**
+     * Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+     */
+    start: string;
+    /**
+     * Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением
+     */
+    end: string;
+};
+
+/**
+ * Список Личного времени по началу по возрастанию
+ */
+export type PersonalTimeList = {
+    /**
+     * Всё созданное Личное время по началу по возрастанию
+     */
+    personalTime: Array<PersonalTime>;
+};
+
+/**
  * Слот — интервал сетки Календаря [start, end)
  */
 export type Slot = {
@@ -308,7 +350,7 @@ export type Slot = {
      */
     end: string;
     /**
-     * false — Слот пересекается с Записью (занят)
+     * false — Слот пересекается с Записью или Личным временем (занят)
      */
     available: boolean;
 };
@@ -342,7 +384,7 @@ export type ApiCreateMeetingTypeErrors = {
      */
     400: Error;
     /**
-     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     * Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`
      */
     409: Error;
 };
@@ -377,7 +419,7 @@ export type ApiUpdateMeetingTypeErrors = {
      */
     404: Error;
     /**
-     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     * Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`
      */
     409: Error;
 };
@@ -392,6 +434,78 @@ export type ApiUpdateMeetingTypeResponses = {
 };
 
 export type ApiUpdateMeetingTypeResponse = ApiUpdateMeetingTypeResponses[keyof ApiUpdateMeetingTypeResponses];
+
+export type ApiListPersonalTimeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/personal-time';
+};
+
+export type ApiListPersonalTimeResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: PersonalTimeList;
+};
+
+export type ApiListPersonalTimeResponse = ApiListPersonalTimeResponses[keyof ApiListPersonalTimeResponses];
+
+export type ApiCreatePersonalTimeData = {
+    body: PersonalTimeCreate;
+    path?: never;
+    query?: never;
+    url: '/api/admin/personal-time';
+};
+
+export type ApiCreatePersonalTimeErrors = {
+    /**
+     * Нарушены правила полей запроса или в теле есть неизвестные поля
+     */
+    400: Error;
+    /**
+     * Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`
+     */
+    409: Error;
+};
+
+export type ApiCreatePersonalTimeError = ApiCreatePersonalTimeErrors[keyof ApiCreatePersonalTimeErrors];
+
+export type ApiCreatePersonalTimeResponses = {
+    /**
+     * Личное время создано
+     */
+    201: PersonalTime;
+};
+
+export type ApiCreatePersonalTimeResponse = ApiCreatePersonalTimeResponses[keyof ApiCreatePersonalTimeResponses];
+
+export type ApiDeletePersonalTimeData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/admin/personal-time/{id}';
+};
+
+export type ApiDeletePersonalTimeErrors = {
+    /**
+     * Ресурс не найден
+     */
+    404: Error;
+};
+
+export type ApiDeletePersonalTimeError = ApiDeletePersonalTimeErrors[keyof ApiDeletePersonalTimeErrors];
+
+export type ApiDeletePersonalTimeResponses = {
+    /**
+     * Личное время удалено
+     */
+    204: void;
+};
+
+export type ApiDeletePersonalTimeResponse = ApiDeletePersonalTimeResponses[keyof ApiDeletePersonalTimeResponses];
 
 export type ApiCreateBookingData = {
     body: BookingCreate;
@@ -410,7 +524,7 @@ export type ApiCreateBookingErrors = {
      */
     404: Error;
     /**
-     * Конфликт с существующими данными: `slug_taken` или `slot_taken`
+     * Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`
      */
     409: Error;
 };

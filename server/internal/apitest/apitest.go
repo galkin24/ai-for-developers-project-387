@@ -136,9 +136,28 @@ func (a *API) Do(method, path, body string) *Response {
 	return resp
 }
 
+// Request — один запрос для DoConcurrentlyRequests.
+type Request struct {
+	Method string
+	Path   string
+	Body   string
+}
+
 // DoConcurrently отправляет n одинаковых запросов одновременно и ждёт все ответы.
 // Каждый ответ сверяется с OpenAPI так же, как в Do; порядок ответов произвольный.
 func (a *API) DoConcurrently(n int, method, path, body string) []*Response {
+	a.t.Helper()
+
+	requests := make([]Request, n)
+	for i := range requests {
+		requests[i] = Request{Method: method, Path: path, Body: body}
+	}
+	return a.DoConcurrentlyRequests(requests...)
+}
+
+// DoConcurrentlyRequests отправляет разные запросы одновременно и ждёт все ответы.
+// Каждый ответ сверяется с OpenAPI так же, как в Do; порядок ответов произвольный.
+func (a *API) DoConcurrentlyRequests(requests ...Request) []*Response {
 	a.t.Helper()
 
 	type result struct {
@@ -146,23 +165,23 @@ func (a *API) DoConcurrently(n int, method, path, body string) []*Response {
 		resp *Response
 		err  error
 	}
-	results := make([]result, n)
+	results := make([]result, len(requests))
 	start := make(chan struct{})
 	var wg sync.WaitGroup
-	for i := range n {
+	for i, r := range requests {
 		wg.Go(func() {
 			<-start
-			req, resp, err := a.trySend(method, path, body)
+			req, resp, err := a.trySend(r.Method, r.Path, r.Body)
 			results[i] = result{req, resp, err}
 		})
 	}
 	close(start)
 	wg.Wait()
 
-	responses := make([]*Response, 0, n)
-	for _, r := range results {
+	responses := make([]*Response, 0, len(requests))
+	for i, r := range results {
 		if r.err != nil {
-			a.t.Fatalf("%s %s: %v", method, path, r.err)
+			a.t.Fatalf("%s %s: %v", requests[i].Method, requests[i].Path, r.err)
 		}
 		a.validate(r.req, r.resp)
 		responses = append(responses, r.resp)

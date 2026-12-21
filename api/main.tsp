@@ -69,7 +69,7 @@ namespace Api {
     Гость записывается на свободный Слот Типа встречи. Проверка Слота и сохранение Записи атомарны:
     из одновременных запросов на пересекающиеся интервалы проходит ровно один.
     Ошибки полей и `start`, который не является Слотом Календаря, — 400 `validation_failed`;
-    неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью — 409 `slot_taken`.
+    неизвестный `meetingTypeId` — 404 `not_found`; интервал пересекается с Записью или Личным временем — 409 `slot_taken`.
     """)
   @post
   @route("/bookings")
@@ -83,6 +83,36 @@ namespace Api {
   @get
   @route("/admin/bookings")
   op listUpcomingBookings(): BookingList;
+
+  @summary("Список Личного времени")
+  @doc("""
+    Всё созданное Владельцем Личное время по началу по возрастанию.
+    Личное время — интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве.
+    """)
+  @get
+  @route("/admin/personal-time")
+  op listPersonalTime(): PersonalTimeList;
+
+  @summary("Создание Личного времени")
+  @doc("""
+    Владелец закрывает для записи Гостей интервал [start, end) внутри Рабочих часов одного рабочего дня по Москве:
+    оба конца на сетке 30 минут 09:00–18:00, минимальная длительность 30 минут, дата входит в 14-дневное окно Календаря,
+    начало строго позже «сейчас». Моменты приходят в RFC 3339 с любым смещением и нормализуются к Москве.
+    Нарушения правил и неизвестные поля в теле — 400 `validation_failed` со всеми нарушениями полей сразу;
+    пересечение с Записью или другим Личным временем — 409 `booking_conflict`.
+    """)
+  @post
+  @route("/admin/personal-time")
+  op createPersonalTime(@body body: PersonalTimeCreate): CreatedPersonalTime | ValidationError | ConflictError;
+
+  @summary("Удаление Личного времени")
+  @doc("""
+    Владелец удаляет Личное время по UUID; его Слоты сразу освобождаются, существующие Записи не меняются.
+    Неизвестный UUID — 404 `not_found`.
+    """)
+  @delete
+  @route("/admin/personal-time/{id}")
+  op deletePersonalTime(@path @format("uuid") id: string): NoContent | NotFoundError;
 
   @summary("Профиль Владельца")
   @get
@@ -215,7 +245,7 @@ model Slot {
   @doc("Конец, RFC 3339 со смещением +03:00")
   end: offsetDateTime;
 
-  @doc("false — Слот пересекается с Записью (занят)")
+  @doc("false — Слот пересекается с Записью или Личным временем (занят)")
   available: boolean;
 }
 
@@ -303,6 +333,45 @@ model Guest {
   comment?: string;
 }
 
+@doc("Личное время: интервал [start, end), который Владелец закрыл для записи Гостей")
+model PersonalTime {
+  @doc("Внутренний идентификатор Личного времени")
+  @format("uuid")
+  id: string;
+
+  @doc("Начало, RFC 3339 со смещением +03:00")
+  start: offsetDateTime;
+
+  @doc("Конец, RFC 3339 со смещением +03:00")
+  end: offsetDateTime;
+}
+
+@doc("Новое Личное время. Других полей в теле быть не должно.")
+model PersonalTimeCreate {
+  @doc("Начало на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением")
+  start: offsetDateTime;
+
+  @doc("Конец на сетке 30 минут 09:00–18:00, RFC 3339 с любым смещением")
+  end: offsetDateTime;
+}
+
+@doc("Личное время создано")
+model CreatedPersonalTime {
+  @statusCode statusCode: 201;
+  @body body: PersonalTime;
+}
+
+@doc("Список Личного времени по началу по возрастанию")
+model PersonalTimeList {
+  @doc("Всё созданное Личное время по началу по возрастанию")
+  personalTime: PersonalTime[];
+}
+
+@doc("Личное время удалено")
+model NoContent {
+  @statusCode statusCode: 204;
+}
+
 @doc("Машинный код ошибки (ADR-0002)")
 enum ErrorCode {
   @doc("Нарушены правила полей запроса")
@@ -311,8 +380,11 @@ enum ErrorCode {
   @doc("Ресурс не найден")
   not_found,
 
-  @doc("Интервал пересекается с Записью")
+  @doc("Интервал пересекается с Записью или Личным временем")
   slot_taken,
+
+  @doc("Интервал пересекается с существующей Записью или другим Личным временем")
+  booking_conflict,
 
   @doc("Слаг занят другим Типом встречи")
   slug_taken,
@@ -356,7 +428,7 @@ model ValidationError {
   @body body: Error;
 }
 
-@doc("Конфликт с существующими данными: `slug_taken` или `slot_taken`")
+@doc("Конфликт с существующими данными: `slug_taken`, `slot_taken` или `booking_conflict`")
 @error
 model ConflictError {
   @statusCode statusCode: 409;

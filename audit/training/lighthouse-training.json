@@ -1,0 +1,26 @@
+{
+  "training": "УЧЕБНЫЙ ОТЧЁТ. Находка подготовлена вручную для демонстрации создания issue аудитом и не является подтверждённым дефектом приложения. Задача по ней помечается меткой training.",
+  "lighthouseVersion": "training-1",
+  "requestedUrl": "https://ai-for-developers-project-386-x9pd.onrender.com/",
+  "finalDisplayedUrl": "https://ai-for-developers-project-386-x9pd.onrender.com/",
+  "fetchTime": "2026-12-21T00:00:00.000Z",
+  "categories": {
+    "accessibility": {
+      "score": 0.8,
+      "auditRefs": [{ "id": "training-slot-button-name", "weight": 10 }]
+    }
+  },
+  "audits": {
+    "training-slot-button-name": {
+      "id": "training-slot-button-name",
+      "title": "[Учебная находка] Кнопка Слота в Календаре без доступного имени",
+      "score": 0,
+      "scoreDisplayMode": "binary",
+      "details": {
+        "items": [
+          { "node": { "snippet": "<button class=\"slot\" data-training=\"true\"></button>" } }
+        ]
+      }
+    }
+  }
+}

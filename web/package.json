@@ -29,6 +29,7 @@
     "vue-router": "^5.7.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "1.66.1",
     "@tsconfig/node24": "^24.0.5",

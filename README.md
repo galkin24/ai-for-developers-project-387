@@ -113,9 +113,11 @@ docker run --rm -e PORT=10000 -p 10000:10000 calendar
 
 ## Деплой на Render
 
-Сервис `ai-for-developers-project-386` — бесплатный веб-сервис Render (регион Frankfurt), собирается из `Dockerfile` в корне и автоматически выкатывается при каждом коммите в `main`. Render сам задаёт `PORT`, проверка готовности — `GET /api/health`. Настройки описаны в `render.yaml` (Blueprint).
+Сервис `ai-for-developers-project-387` — бесплатный веб-сервис Render (регион Frankfurt), собирается из `Dockerfile` в корне этого репозитория и автоматически выкатывается после зелёных проверок коммита в `main` (`autoDeployTrigger: checksPass`). Render сам задаёт `PORT`, проверка готовности — `GET /api/health`. Настройки описаны в `render.yaml` (Blueprint): сервис создаётся в Render через New → Blueprint из этого репозитория.
 
-Публичная ссылка: https://ai-for-developers-project-386-x9pd.onrender.com
+Публичная ссылка: появится после создания сервиса из Blueprint.
+
+Версия первого проекта (без Личного времени) продолжает работать отдельным сервисом `ai-for-developers-project-386` из репозитория первого проекта: https://ai-for-developers-project-386-x9pd.onrender.com
 
 Данные живут в памяти процесса. Бесплатный сервис засыпает после ~15 минут без запросов и перезапускается при каждом деплое — Записи и созданные Типы встреч при этом пропадают, профиль Владельца и Каталог возвращаются к начальным.
 

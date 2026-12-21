@@ -60,32 +60,45 @@ jobs:
       # Отчёты лежат в $RUNNER_TEMP, вне рабочего дерева, и в коммиты не
       # попадают. Бесплатный Render засыпает, поэтому сначала его будим.
       # Недоступное приложение — это «нет данных», а не отсутствие проблем.
-      - name: Collect Lighthouse report
+      # Пробуждение и Lighthouse — отдельные шаги со своими тайм-аутами:
+      # сбой любого из них не мешает записать журнал и артефакт.
+      - name: Wake up application
         if: env.MODE == 'live'
-        timeout-minutes: 8
+        timeout-minutes: 4
+        continue-on-error: true
         run: |
           mkdir -p "$AUDIT_DIR"
+          echo "unavailable: сбор данных прерван" > "$AUDIT_DIR/status.txt"
           if [ -z "$APP_URL" ]; then
             echo "unavailable: переменная APP_URL не задана" > "$AUDIT_DIR/status.txt"
             exit 0
           fi
-          for attempt in $(seq 1 12); do
-            if curl -sf --max-time 30 "$APP_URL/api/health" > /dev/null; then
+          for attempt in $(seq 1 6); do
+            if curl -sf --max-time 20 "$APP_URL/api/health" > /dev/null; then
               echo "ok" > "$AUDIT_DIR/status.txt"
-              break
+              exit 0
             fi
-            echo "Попытка $attempt: приложение не отвечает, ждём"
+            echo "Попытка $attempt из 6: приложение не отвечает, ждём"
             sleep 10
           done
-          if [ ! -f "$AUDIT_DIR/status.txt" ]; then
-            echo "unavailable: $APP_URL/api/health не ответил за 2 минуты" > "$AUDIT_DIR/status.txt"
+          echo "unavailable: $APP_URL/api/health не ответил за 6 попыток (около 3 минут)" > "$AUDIT_DIR/status.txt"
+
+      - name: Collect Lighthouse report
+        id: lighthouse
+        if: env.MODE == 'live'
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          if [ ! -f "$AUDIT_DIR/status.txt" ] || [ "$(cat "$AUDIT_DIR/status.txt")" != "ok" ]; then
+            echo "Приложение недоступно, отчёт не собирается"
             exit 0
           fi
+          echo "unavailable: Lighthouse не собрал отчёт" > "$AUDIT_DIR/status.txt"
           npx --yes lighthouse@12.6.1 "$APP_URL" \
             --output=json --output-path="$AUDIT_DIR/lighthouse.json" \
             --only-categories=performance,accessibility,best-practices,seo \
-            --chrome-flags="--headless=new --no-sandbox" --quiet \
-            || echo "unavailable: Lighthouse не смог собрать отчёт" > "$AUDIT_DIR/status.txt"
+            --chrome-flags="--headless=new --no-sandbox" --quiet
+          echo "ok" > "$AUDIT_DIR/status.txt"
 
       - name: Use training report
         if: env.MODE == 'training'
@@ -95,7 +108,10 @@ jobs:
           echo "ok" > "$AUDIT_DIR/status.txt"
 
       - name: Build digest
+        if: ${{ !cancelled() }}
         run: |
+          mkdir -p "$AUDIT_DIR"
+          [ -f "$AUDIT_DIR/status.txt" ] || echo "unavailable: сбор данных не выполнен" > "$AUDIT_DIR/status.txt"
           if [ -f "$AUDIT_DIR/lighthouse.json" ] && [ "$(cat "$AUDIT_DIR/status.txt")" = "ok" ]; then
             jq -f audit/digest.jq "$AUDIT_DIR/lighthouse.json" > "$AUDIT_DIR/digest.json"
           else
@@ -105,6 +121,7 @@ jobs:
           cat "$AUDIT_DIR/digest.json"
 
       - name: Upload report
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: audit-${{ env.MODE }}-${{ github.run_id }}
@@ -114,6 +131,7 @@ jobs:
       # Инструкция — в запросе opencode run: пользовательского комментария у
       # задачи по расписанию нет. Правки файлов и вопросы запрещены.
       - name: Analyze with OpenCode
+        if: ${{ !cancelled() }}
         timeout-minutes: 8
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
@@ -145,7 +163,7 @@ jobs:
                - No issue: create one.
                Create at most 3 new issues per run, the lowest scores first.
                New issue: title '[audit] <title of the finding>' in Russian; labels audit and needs-triage,
-               plus training when the digest has a training field. Body in Russian: the line 'audit-key: <key>',
+               plus training only when the digest contains the field training (a real report never has it). Body in Russian: the line 'audit-key: <key>',
                the problem and why it matters for Гость or Владелец, evidence from the digest, a proposed action,
                the checked application URL, the run link and the artifact name. For a training report state
                at the top that it is a training task, not a confirmed defect.

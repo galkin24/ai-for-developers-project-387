@@ -5,7 +5,6 @@
     lighthouseVersion: .lighthouseVersion,
     url: (.finalDisplayedUrl // .requestedUrl),
     fetchTime: .fetchTime,
-    training: (.training // null),
     categories: (.categories | map_values(.score)),
     findings: [
       .categories | to_entries[] | .key as $cat | .value.auditRefs[]
@@ -28,3 +27,5 @@
         }
     ] | unique_by(.key) | sort_by(.score)
   }
+# Поле training есть только в учебном отчёте, в реальном его нет совсем.
+| if $r.training then . + {training: $r.training} else . end

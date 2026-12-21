@@ -49,9 +49,11 @@ const (
 	msgPersonalTimeNotFound      = "Личное время не найдено"
 )
 
-// validatePersonalTime проверяет правила интервала Личного времени относительного момента now.
+// validatePersonalTime проверяет правила Личного времени относительного момента now.
+// nil в start или end означает, что момент не разобрался как RFC 3339: для такого поля
+// форматная ошибка уже в fields, а зависящие от него правила интервала не проверяются.
 // Возвращает не больше одной ошибки на поле start и end; все нарушения — сразу.
-func validatePersonalTime(now, start, end time.Time) []apierr.FieldError {
+func validatePersonalTime(now time.Time, start, end *time.Time) []apierr.FieldError {
 	var fields []apierr.FieldError
 	set := func(field, message string) {
 		if slices.ContainsFunc(fields, func(f apierr.FieldError) bool { return f.Field == field }) {
@@ -60,39 +62,55 @@ func validatePersonalTime(now, start, end time.Time) []apierr.FieldError {
 		fields = append(fields, apierr.FieldError{Field: field, Message: message})
 	}
 
-	s := start.In(Moscow)
-	e := end.In(Moscow)
 	nowMsk := now.In(Moscow)
 	today := nowMsk.Format(time.DateOnly)
 	lastDay := nowMsk.AddDate(0, 0, windowDays-1).Format(time.DateOnly)
 
-	if !start.Before(end) {
-		set("end", msgPersonalTimeOrder)
-	} else if end.Sub(start) < startStep {
-		set("end", msgPersonalTimeTooShort)
+	if start != nil && end != nil {
+		if !start.Before(*end) {
+			set("end", msgPersonalTimeOrder)
+		} else if end.Sub(*start) < startStep {
+			set("end", msgPersonalTimeTooShort)
+		}
 	}
-	if !onGrid(s) {
-		set("start", msgPersonalTimeStartGrid)
+
+	var s, e time.Time
+	if start != nil {
+		s = start.In(Moscow)
+		if !onGrid(s) {
+			set("start", msgPersonalTimeStartGrid)
+		}
 	}
-	if !onGrid(e) {
-		set("end", msgPersonalTimeEndGrid)
+	if end != nil {
+		e = end.In(Moscow)
+		if !onGrid(e) {
+			set("end", msgPersonalTimeEndGrid)
+		}
 	}
-	if s.Format(time.DateOnly) != e.Format(time.DateOnly) {
+	if start != nil && end != nil && s.Format(time.DateOnly) != e.Format(time.DateOnly) {
 		set("end", msgPersonalTimeSameDay)
 	}
-	if d := s.Format(time.DateOnly); d < today || d > lastDay {
-		set("start", msgPersonalTimeOutsideWindow)
+	if start != nil {
+		if d := s.Format(time.DateOnly); d < today || d > lastDay {
+			set("start", msgPersonalTimeOutsideWindow)
+		}
 	}
-	if d := e.Format(time.DateOnly); d < today || d > lastDay {
-		set("end", msgPersonalTimeOutsideWindow)
+	if end != nil {
+		if d := e.Format(time.DateOnly); d < today || d > lastDay {
+			set("end", msgPersonalTimeOutsideWindow)
+		}
 	}
-	if weekday := s.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
-		set("start", msgPersonalTimeWeekend)
+	if start != nil {
+		if weekday := s.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
+			set("start", msgPersonalTimeWeekend)
+		}
 	}
-	if weekday := e.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
-		set("end", msgPersonalTimeWeekend)
+	if end != nil {
+		if weekday := e.Weekday(); weekday == time.Saturday || weekday == time.Sunday {
+			set("end", msgPersonalTimeWeekend)
+		}
 	}
-	if !start.After(now) {
+	if start != nil && !start.After(now) {
 		set("start", msgPersonalTimePast)
 	}
 	return fields
@@ -111,13 +129,24 @@ func onGrid(t time.Time) bool {
 // с Записями и другим Личным временем и вставка идут под одной блокировкой: из одновременных
 // Записи и Личного времени на пересекающееся время проходит ровно один.
 func (s *Store) CreatePersonalTime(start, end time.Time) (PersonalTime, error) {
+	return s.createPersonalTime(&start, &end, nil)
+}
+
+// createPersonalTime — общий путь создания: start и end равны nil для полей, которые не
+// разобрались как RFC 3339, а их форматные ошибки передаются в formatFields и возвращаются
+// вместе с нарушениями правил второго поля.
+func (s *Store) createPersonalTime(
+	start, end *time.Time, formatFields []apierr.FieldError,
+) (PersonalTime, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if fields := validatePersonalTime(s.clock.Now(), start, end); len(fields) > 0 {
+	fields := slices.Clone(formatFields)
+	fields = append(fields, validatePersonalTime(s.clock.Now(), start, end)...)
+	if len(fields) > 0 {
 		return PersonalTime{}, &PersonalTimeInvalidError{Fields: fields}
 	}
-	if overlapsBookings(start, end, s.bookings) || overlapsPersonalTimes(start, end, s.personalTimes) {
+	if overlapsBookings(*start, *end, s.bookings) || overlapsPersonalTimes(*start, *end, s.personalTimes) {
 		return PersonalTime{}, ErrPersonalTimeConflict
 	}
 

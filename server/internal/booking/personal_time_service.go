@@ -32,18 +32,22 @@ func (s *Service) CreatePersonalTime(
 ) (*calendarv1.CreatePersonalTimeResponse, error) {
 	start, startErr := time.Parse(time.RFC3339, req.GetStart())
 	end, endErr := time.Parse(time.RFC3339, req.GetEnd())
-	var fields []apierr.FieldError
+	var (
+		fields           []apierr.FieldError
+		startPtr, endPtr *time.Time
+	)
 	if startErr != nil {
 		fields = append(fields, apierr.FieldError{Field: "start", Message: msgPersonalTimeStartInvalid})
+	} else {
+		startPtr = &start
 	}
 	if endErr != nil {
 		fields = append(fields, apierr.FieldError{Field: "end", Message: msgPersonalTimeEndInvalid})
-	}
-	if len(fields) > 0 {
-		return nil, apierr.New(apierr.ValidationFailed, msgPersonalTimeFieldsInvalid, fields...)
+	} else {
+		endPtr = &end
 	}
 
-	pt, err := s.store.CreatePersonalTime(start, end)
+	pt, err := s.store.createPersonalTime(startPtr, endPtr, fields)
 	if err != nil {
 		return nil, personalTimeError(err)
 	}
